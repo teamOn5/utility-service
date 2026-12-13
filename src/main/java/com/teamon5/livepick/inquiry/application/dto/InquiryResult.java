@@ -1,5 +1,6 @@
 package com.teamon5.livepick.inquiry.application.dto;
 
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -16,6 +17,8 @@ public record InquiryResult(
         String relatedOrderNo,
         String title,
         InquiryStatus status,
+        InquiryAnswerStatus replyStatus,
+        LocalDateTime publishedAt,
         LocalDateTime createdAt,
         LocalDateTime repliedAt
 ) {
@@ -30,6 +33,8 @@ public record InquiryResult(
                 inquiry.getRelatedOrderNo(),
                 inquiry.getTitle(),
                 inquiry.getInquiryStatus(),
+                inquiry.getReplyStatus(),
+                inquiry.getPublishedAt(),
                 inquiry.getCreatedAt(),
                 inquiry.getRepliedAt()
         );

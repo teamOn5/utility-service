@@ -102,6 +102,9 @@ public class InquiryEntity {
     @Column(name = "status", nullable = false, length = 16)
     private InquiryStatus inquiryStatus;
 
+    @Column(name = "published_at", columnDefinition = "DATETIME(6)")
+    private LocalDateTime publishedAt;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "reply_status", length = 16)
@@ -140,6 +143,7 @@ public class InquiryEntity {
         this.relatedOrderItemUuid = inquiry.getRelatedOrderItemUuid();
         this.relatedProductUuid = inquiry.getRelatedProductUuid();
         this.inquiryStatus = inquiry.getInquiryStatus();
+        this.publishedAt = inquiry.getPublishedAt();
         this.replyStatus = inquiry.getReplyStatus();
         this.replyContent = inquiry.getReplyContent();
         this.repliedByUserUuid = inquiry.getRepliedByUserUuid();

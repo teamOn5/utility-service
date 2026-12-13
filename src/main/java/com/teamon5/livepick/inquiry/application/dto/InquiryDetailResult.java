@@ -25,6 +25,7 @@ public record InquiryDetailResult(
         String replyContent,
         String repliedByDisplayName,
         boolean replyNotifyCustomer,
+        LocalDateTime publishedAt,
         LocalDateTime repliedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -48,6 +49,7 @@ public record InquiryDetailResult(
                 inquiry.getReplyContent(),
                 inquiry.getRepliedByDisplayName(),
                 inquiry.isReplyNotifyCustomer(),
+                inquiry.getPublishedAt(),
                 inquiry.getRepliedAt(),
                 inquiry.getCreatedAt(),
                 inquiry.getUpdatedAt()

@@ -16,6 +16,7 @@ CREATE TABLE `inquiries` (
   `title`                      VARCHAR(50)   NULL     COMMENT '제목 · DRAFT는 NULL 허용',
   `content`                    VARCHAR(2000) NULL     COMMENT '문의 본문 · DRAFT는 NULL 허용',
   `status`                     VARCHAR(16)   NOT NULL DEFAULT 'WAITING' COMMENT '문의 상태 (회원): DRAFT(임시저장) / WAITING(발행, 답변 대기) / ANSWERED(답변 완료)',
+  `published_at`               DATETIME(6)   NULL     COMMENT '문의 발행 시각 (DRAFT → WAITING) · 임시저장이면 NULL',
   `reply_status`               VARCHAR(16)   NULL     COMMENT '답변 상태 (판매자): DRAFT(임시저장) / PUBLISHED(발행) · 답변 없으면 NULL',
   `reply_content`              VARCHAR(2000) NULL     COMMENT '답변 본문 · 임시저장과 발행이 같이 쓴다 (발행 후 수정 불가)',
   `replied_by_user_uuid`       CHAR(36)      NULL     COMMENT '답변한 쇼핑몰 오너/직원 또는 관리자',
@@ -38,6 +39,8 @@ CREATE TABLE `inquiries` (
   CONSTRAINT `CK_inquiries_order`   CHECK ((`related_order_uuid` IS NULL AND `related_order_no` IS NULL AND `related_order_item_uuid` IS NULL)
                                         OR (`related_order_uuid` IS NOT NULL AND `related_order_no` IS NOT NULL)),
   CONSTRAINT `CK_inquiries_status`  CHECK (`status` IN ('DRAFT', 'WAITING', 'ANSWERED')),
+  CONSTRAINT `CK_inquiries_published` CHECK ((`status` = 'DRAFT' AND `published_at` IS NULL)
+                                          OR (`status` <> 'DRAFT' AND `published_at` IS NOT NULL)),
   -- 임시저장이 아니면 문의 필드는 모두 채워져 있어야 한다 (발행 시 검증)
   CONSTRAINT `CK_inquiries_fields`  CHECK (`status` = 'DRAFT'
                                         OR (`subtype` IS NOT NULL AND `title` IS NOT NULL AND `content` IS NOT NULL)),

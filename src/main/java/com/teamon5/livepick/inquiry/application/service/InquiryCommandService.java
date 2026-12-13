@@ -93,7 +93,7 @@ public class InquiryCommandService {
             replaceAttachments(inquiry.getId(), InquiryAttachTarget.QUESTION, command.userUuid(), command.mediaUuids());
         }
         if (command.isSent("status")) {
-            inquiry.changeInquiryStatus(command.status());
+            inquiry.changeInquiryStatus(command.status(), LocalDateTime.now(INQUIRY_ZONE));
         }
 
         Inquiry saved = inquiryRepository.save(inquiry);

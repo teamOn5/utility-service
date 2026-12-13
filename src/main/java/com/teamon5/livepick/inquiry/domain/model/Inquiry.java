@@ -40,6 +40,7 @@ public class Inquiry {
     private String title;
     private String content;
     private InquiryStatus inquiryStatus;
+    private LocalDateTime publishedAt;
     private InquiryAnswerStatus replyStatus;
     private String replyContent;
     private boolean replyNotifyCustomer;
@@ -66,7 +67,7 @@ public class Inquiry {
         Inquiry inquiry = createDraft(
                 inquiryNo, userUuid, inquiryType, storeUuid, subtype,
                 relatedOrderUuid, relatedOrderNo, relatedOrderItemUuid, relatedProductUuid, title, content);
-        inquiry.publish();
+        inquiry.publish(LocalDateTime.now());
         return inquiry;
     }
 
@@ -109,7 +110,7 @@ public class Inquiry {
     }
 
     // 임시저장 문의를 발행한다. 발행 시점에 문의 필수값과 길이를 모두 검사한다.
-    public void publish() {
+    public void publish(LocalDateTime publishedAt) {
         if (inquiryStatus != InquiryStatus.DRAFT) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_ALREADY_PUBLISHED);
         }
@@ -119,6 +120,7 @@ public class Inquiry {
         validateTitle(title);
         validateContent(content);
         this.inquiryStatus = InquiryStatus.WAITING;
+        this.publishedAt = publishedAt;
     }
 
     // 연관 주문·상품 변경 (null이면 해제). 답변이 완료되기 전까지만 가능하다.
@@ -154,12 +156,12 @@ public class Inquiry {
     }
 
     // 문의 상태 변경. DRAFT → WAITING은 발행, WAITING → DRAFT는 허용하지 않는다.
-    public void changeInquiryStatus(InquiryStatus target) {
+    public void changeInquiryStatus(InquiryStatus target, LocalDateTime now) {
         if (target == inquiryStatus) {
             return;
         }
         if (target == InquiryStatus.WAITING && isDraft()) {
-            publish();
+            publish(now);
             return;
         }
         if (target == InquiryStatus.DRAFT && inquiryStatus == InquiryStatus.WAITING) {
