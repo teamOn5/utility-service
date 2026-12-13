@@ -88,12 +88,12 @@ public class InquiryRepositoryImpl implements InquiryRepository {
 
     @Override
     public long countByUser(String userUuid, InquiryStatus status) {
-        return inquiryJpaRepository.countByUserUuidAndStatus(userUuid, status);
+        return inquiryJpaRepository.countByUserUuidAndInquiryStatus(userUuid, status);
     }
 
     @Override
     public long countByStore(String storeUuid, InquiryStatus status) {
-        return inquiryJpaRepository.countByStoreUuidAndStatus(storeUuid, status);
+        return inquiryJpaRepository.countByStoreUuidAndInquiryStatus(storeUuid, status);
     }
 
     @Override

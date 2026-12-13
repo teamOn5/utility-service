@@ -4,17 +4,19 @@ import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.page.PageConstants;
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.inquiry.application.dto.InquiryAnswerDraftResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
-import com.teamon5.livepick.inquiry.application.dto.InquiryReplyDraftResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryStatusCountResult;
 import com.teamon5.livepick.inquiry.application.dto.MyInquirySearchCondition;
 import com.teamon5.livepick.inquiry.application.dto.ShopAnswerSearchCondition;
 import com.teamon5.livepick.inquiry.application.dto.ShopInquirySearchCondition;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAttachTarget;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.model.Inquiry;
+import com.teamon5.livepick.inquiry.domain.model.InquiryAttachment;
 import com.teamon5.livepick.inquiry.domain.model.InquiryMedia;
-import com.teamon5.livepick.inquiry.domain.repository.InquiryDraftRepository;
+import com.teamon5.livepick.inquiry.domain.repository.InquiryAttachmentRepository;
 import com.teamon5.livepick.inquiry.domain.repository.InquiryMediaRepository;
 import com.teamon5.livepick.inquiry.domain.repository.InquiryRepository;
 import com.teamon5.livepick.inquiry.error.InquiryErrorCode;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,7 +36,7 @@ import java.util.stream.Collectors;
 public class InquiryQueryService {
 
     private final InquiryRepository inquiryRepository;
-    private final InquiryDraftRepository inquiryDraftRepository;
+    private final InquiryAttachmentRepository inquiryAttachmentRepository;
     private final InquiryMediaRepository inquiryMediaRepository;
 
     public PageResult<InquiryResult> findMyInquiries(MyInquirySearchCondition condition) {
@@ -66,8 +69,13 @@ public class InquiryQueryService {
                 .map(InquiryResult::from);
     }
 
+    // 임시저장 문의는 작성자만 볼 수 있으므로 판매자에게는 없는 문의로 처리한다
     public InquiryDetailResult findShopInquiry(String inquiryId) {
-        return InquiryDetailResult.from(findByPublicId(inquiryId));
+        Inquiry inquiry = findByPublicId(inquiryId);
+        if (!inquiry.isVisibleToShop()) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND);
+        }
+        return InquiryDetailResult.from(inquiry);
     }
 
     public InquiryStatusCountResult countShopInquiries(String shopId) {
@@ -84,25 +92,27 @@ public class InquiryQueryService {
                 .map(InquiryDetailResult::from);
     }
 
-    // 판매자 상세 화면에서 임시저장 답변을 이어서 쓸 수 있도록 함께 조회한다.
-    // 임시저장은 문의를 받은 쇼핑몰에만 보여 주며, 다른 쇼핑몰이면 비어 있게 돌려준다 (상세 조회 자체의 응답은 바꾸지 않는다).
-    public Optional<InquiryReplyDraftResult> findReplyDraft(String shopUuid, String inquiryId) {
+    // 판매자 상세 화면에서 답변 임시저장을 이어서 쓸 수 있도록 함께 조회한다.
+    // 다른 쇼핑몰 문의이거나 임시저장이 없으면 비어 있게 돌려준다 (상세 조회 자체의 응답은 바꾸지 않는다).
+    public Optional<InquiryAnswerDraftResult> findAnswerDraft(String shopUuid, String inquiryId) {
         Inquiry inquiry = findByPublicId(inquiryId);
-        if (!inquiry.isReceivedBy(shopUuid)) {
+        if (!inquiry.isReceivedBy(shopUuid) || !inquiry.hasReplyDraft()) {
             return Optional.empty();
         }
-        return inquiryDraftRepository.findReplyDraftByInquiryId(inquiry.getId())
-                .map(draft -> InquiryReplyDraftResult.of(draft, mediaUuidsOf(draft.getMediaIds())));
+        List<InquiryAttachment> attachments =
+                inquiryAttachmentRepository.findAllByInquiryIdAndAttachTarget(inquiry.getId(), InquiryAttachTarget.REPLY_DRAFT);
+        return Optional.of(InquiryAnswerDraftResult.of(inquiry, mediasOf(attachments)));
     }
 
-    // 임시저장은 내부 id로 보관하므로, 저장된 순서대로 mediaId(UUID)를 돌려준다
-    private List<String> mediaUuidsOf(List<Long> mediaIds) {
-        if (mediaIds.isEmpty()) {
+    // 첨부 순서(sortOrder)를 유지해서 미디어를 돌려준다
+    private List<InquiryMedia> mediasOf(List<InquiryAttachment> attachments) {
+        if (attachments.isEmpty()) {
             return List.of();
         }
-        Map<Long, String> uuidById = inquiryMediaRepository.findAllByIdIn(mediaIds).stream()
-                .collect(Collectors.toMap(InquiryMedia::getId, InquiryMedia::getMediaUuid));
-        return mediaIds.stream().map(uuidById::get).toList();
+        Map<Long, InquiryMedia> mediaById = inquiryMediaRepository
+                .findAllByIdIn(attachments.stream().map(InquiryAttachment::getMediaId).toList()).stream()
+                .collect(Collectors.toMap(InquiryMedia::getId, Function.identity()));
+        return attachments.stream().map(attachment -> mediaById.get(attachment.getMediaId())).toList();
     }
 
     private Inquiry findByPublicId(String inquiryId) {

@@ -12,12 +12,15 @@ import com.teamon5.livepick.inquiry.presentation.dto.InquiryCreateResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryStatusCountResponse;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryUpdateRequest;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryUpdateResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.MyInquirySearchRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,5 +68,16 @@ public class InquiryController {
     ) {
         return ApiResponses.ok(InquiryDetailResponse.from(
                 inquiryQueryService.findMyInquiry(user.accountId().toString(), inquiryId)));
+    }
+
+    // 문의 수정: 작성자 본인, WAITING 문의만. 보낸 필드만 바꾼다.
+    @PatchMapping("/{inquiryId}")
+    public ResponseEntity<ApiResponse<InquiryUpdateResponse>> update(
+            @CurrentUser AuthUser user,
+            @PathVariable String inquiryId,
+            @RequestBody InquiryUpdateRequest request
+    ) {
+        return ApiResponses.ok(InquiryUpdateResponse.from(
+                inquiryCommandService.update(request.toCommand(user.accountId().toString(), inquiryId))));
     }
 }

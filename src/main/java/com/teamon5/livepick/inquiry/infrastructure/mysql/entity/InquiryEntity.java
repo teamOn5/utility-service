@@ -1,5 +1,6 @@
 package com.teamon5.livepick.inquiry.infrastructure.mysql.entity;
 
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -75,7 +76,7 @@ public class InquiryEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "subtype", nullable = false, length = 20)
+    @Column(name = "subtype", length = 20)
     private InquirySubtype subtype;
 
     @Column(name = "related_order_uuid", columnDefinition = "CHAR(36)")
@@ -90,16 +91,24 @@ public class InquiryEntity {
     @Column(name = "related_product_uuid", columnDefinition = "CHAR(36)")
     private String relatedProductUuid;
 
-    @Column(name = "title", nullable = false, length = 50)
+    @Column(name = "title", length = 50)
     private String title;
 
-    @Column(name = "content", nullable = false, length = 2000)
+    @Column(name = "content", length = 2000)
     private String content;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 16)
-    private InquiryStatus status;
+    private InquiryStatus inquiryStatus;
+
+    @Column(name = "published_at", columnDefinition = "DATETIME(6)")
+    private LocalDateTime publishedAt;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "reply_status", length = 16)
+    private InquiryAnswerStatus replyStatus;
 
     @Column(name = "reply_content", length = 2000)
     private String replyContent;
@@ -124,12 +133,18 @@ public class InquiryEntity {
     @Column(name = "updated_at", nullable = false, columnDefinition = "DATETIME(6)")
     private LocalDateTime updatedAt;
 
-    // 답변 이후 변경되는 값만 반영한다 (id, 작성자, 주문 연동 정보는 불변)
+    // 변경 가능한 값만 반영한다 (id, 작성자, 수신 쇼핑몰은 불변)
     public void applyDomain(Inquiry inquiry) {
         this.subtype = inquiry.getSubtype();
         this.title = inquiry.getTitle();
         this.content = inquiry.getContent();
-        this.status = inquiry.getStatus();
+        this.relatedOrderUuid = inquiry.getRelatedOrderUuid();
+        this.relatedOrderNo = inquiry.getRelatedOrderNo();
+        this.relatedOrderItemUuid = inquiry.getRelatedOrderItemUuid();
+        this.relatedProductUuid = inquiry.getRelatedProductUuid();
+        this.inquiryStatus = inquiry.getInquiryStatus();
+        this.publishedAt = inquiry.getPublishedAt();
+        this.replyStatus = inquiry.getReplyStatus();
         this.replyContent = inquiry.getReplyContent();
         this.repliedByUserUuid = inquiry.getRepliedByUserUuid();
         this.repliedByDisplayName = inquiry.getRepliedByDisplayName();

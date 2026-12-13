@@ -16,5 +16,8 @@ public interface InquiryAttachmentRepository {
 
     Optional<InquiryAttachment> findByMediaId(Long mediaId);
 
+    // 대상별 첨부를 sortOrder 순서로 돌려준다
+    List<InquiryAttachment> findAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget);
+
     void deleteAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget);
 }

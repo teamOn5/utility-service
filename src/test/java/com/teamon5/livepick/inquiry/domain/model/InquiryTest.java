@@ -24,7 +24,7 @@ class InquiryTest {
         Inquiry inquiry = createShopInquiry(ORDER_UUID, "ORD-8492048", null);
 
         assertThat(inquiry.getPublicId()).hasSize(36);
-        assertThat(inquiry.getStatus()).isEqualTo(InquiryStatus.WAITING);
+        assertThat(inquiry.getInquiryStatus()).isEqualTo(InquiryStatus.WAITING);
         assertThat(inquiry.isWrittenBy(USER_UUID)).isTrue();
         assertThat(inquiry.isReceivedBy(STORE_UUID)).isTrue();
         assertThat(inquiry.hasRelatedOrder()).isTrue();

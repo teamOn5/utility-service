@@ -2,6 +2,7 @@ package com.teamon5.livepick.inquiry.domain.model;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -14,6 +15,8 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+// 문의 상태(inquiryStatus, 회원): DRAFT(임시저장) → WAITING(발행, 답변 대기) → ANSWERED(답변 완료)
+// 답변 상태(replyStatus, 판매자): DRAFT(임시저장) → PUBLISHED(발행). 답변 본문은 임시저장과 발행이 같은 replyContent를 쓴다.
 @Getter
 @Builder(access = AccessLevel.PUBLIC, builderMethodName = "restore")
 public class Inquiry {
@@ -36,16 +39,18 @@ public class Inquiry {
     private String relatedProductUuid;
     private String title;
     private String content;
-    private InquiryStatus status;
+    private InquiryStatus inquiryStatus;
+    private LocalDateTime publishedAt;
+    private InquiryAnswerStatus replyStatus;
     private String replyContent;
+    private boolean replyNotifyCustomer;
     private String repliedByUserUuid;
     private String repliedByDisplayName;
-    private boolean replyNotifyCustomer;
     private LocalDateTime repliedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // 문의 등록
+    // 문의 등록(발행): 필수값과 길이를 모두 검사하고 WAITING으로 만든다
     public static Inquiry create(
             String inquiryNo,
             String userUuid,
@@ -59,11 +64,32 @@ public class Inquiry {
             String title,
             String content
     ) {
-        validateRequiredType(inquiryType, subtype);
+        Inquiry inquiry = createDraft(
+                inquiryNo, userUuid, inquiryType, storeUuid, subtype,
+                relatedOrderUuid, relatedOrderNo, relatedOrderItemUuid, relatedProductUuid, title, content);
+        inquiry.publish(LocalDateTime.now());
+        return inquiry;
+    }
+
+    // 문의 임시저장: 수신 유형, 쇼핑몰, 주문 연동 규칙과 길이 상한만 검사한다. 나머지는 발행 시 검사한다.
+    public static Inquiry createDraft(
+            String inquiryNo,
+            String userUuid,
+            InquiryType inquiryType,
+            String storeUuid,
+            InquirySubtype subtype,
+            String relatedOrderUuid,
+            String relatedOrderNo,
+            String relatedOrderItemUuid,
+            String relatedProductUuid,
+            String title,
+            String content
+    ) {
+        validateRecipient(inquiryType);
         validateStore(inquiryType, storeUuid);
         validateOrderReference(relatedOrderUuid, relatedOrderNo, relatedOrderItemUuid);
-        validateTitle(title);
-        validateContent(content);
+        validateMaxLength(title, TITLE_MAX_LENGTH, "문의 제목 길이 오류");
+        validateMaxLength(content, CONTENT_MAX_LENGTH, "문의 본문 길이 오류");
 
         return Inquiry.restore()
                 .publicId(UUID.randomUUID().toString())
@@ -78,23 +104,83 @@ public class Inquiry {
                 .relatedProductUuid(relatedProductUuid)
                 .title(title)
                 .content(content)
-                .status(InquiryStatus.WAITING)
+                .inquiryStatus(InquiryStatus.DRAFT)
                 .replyNotifyCustomer(false)
                 .build();
     }
 
-    // 문의 수정 (답변 전까지만 가능)
-    public void update(InquirySubtype subtype, String title, String content) {
-        validateWaiting();
+    // 임시저장 문의를 발행한다. 발행 시점에 문의 필수값과 길이를 모두 검사한다.
+    public void publish(LocalDateTime publishedAt) {
+        if (inquiryStatus != InquiryStatus.DRAFT) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_ALREADY_PUBLISHED);
+        }
+        if (subtype == null) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "문의 유형 누락");
+        }
         validateTitle(title);
         validateContent(content);
+        this.inquiryStatus = InquiryStatus.WAITING;
+        this.publishedAt = publishedAt;
+    }
+
+    // 연관 주문·상품 변경 (null이면 해제). 답변이 완료되기 전까지만 가능하다.
+    public void changeReferences(
+            String orderUuid,
+            String orderNo,
+            String orderItemUuid,
+            String productUuid
+    ) {
+        validateEditable();
+        validateOrderReference(orderUuid, orderNo, orderItemUuid);
+
+        this.relatedOrderUuid = orderUuid;
+        this.relatedOrderNo = orderNo;
+        this.relatedOrderItemUuid = orderItemUuid;
+        this.relatedProductUuid = productUuid;
+    }
+
+    // 문의 내용 수정. 임시저장 중에는 길이 상한만, 발행된 문의는 등록과 같은 검사를 한다.
+    public void update(InquirySubtype subtype, String title, String content) {
+        validateEditable();
+        if (isDraft()) {
+            validateMaxLength(title, TITLE_MAX_LENGTH, "문의 제목 길이 오류");
+            validateMaxLength(content, CONTENT_MAX_LENGTH, "문의 본문 길이 오류");
+        } else {
+            validateTitle(title);
+            validateContent(content);
+        }
 
         this.subtype = subtype;
         this.title = title;
         this.content = content;
     }
 
-    // 답변 등록 (1회, 수정 불가)
+    // 문의 상태 변경. DRAFT → WAITING은 발행, WAITING → DRAFT는 허용하지 않는다.
+    public void changeInquiryStatus(InquiryStatus target, LocalDateTime now) {
+        if (target == inquiryStatus) {
+            return;
+        }
+        if (target == InquiryStatus.WAITING && isDraft()) {
+            publish(now);
+            return;
+        }
+        if (target == InquiryStatus.DRAFT && inquiryStatus == InquiryStatus.WAITING) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_INVALID_STATUS_CHANGE);
+        }
+        throw new BusinessException(CommonErrorCode.INVALID_INPUT, "변경할 수 없는 문의 상태");
+    }
+
+    // 답변 임시저장 (문의당 1개, 덮어쓰기). 답변 대기 중인 문의에만 가능하다.
+    public void saveReplyDraft(String content, boolean notifyCustomer) {
+        validateAnswerable();
+        validateMaxLength(content, REPLY_CONTENT_MAX_LENGTH, "답변 임시저장 본문 길이 오류");
+
+        this.replyStatus = InquiryAnswerStatus.DRAFT;
+        this.replyContent = content == null ? "" : content;
+        this.replyNotifyCustomer = notifyCustomer;
+    }
+
+    // 답변 발행 (1회, 수정 불가)
     public void reply(
             String replyContent,
             String repliedByUserUuid,
@@ -102,15 +188,20 @@ public class Inquiry {
             boolean replyNotifyCustomer,
             LocalDateTime repliedAt
     ) {
-        validateWaiting();
+        validateAnswerable();
         validateReplyContent(replyContent);
 
+        this.replyStatus = InquiryAnswerStatus.PUBLISHED;
         this.replyContent = replyContent;
         this.repliedByUserUuid = repliedByUserUuid;
         this.repliedByDisplayName = repliedByDisplayName;
         this.replyNotifyCustomer = replyNotifyCustomer;
         this.repliedAt = repliedAt;
-        this.status = InquiryStatus.ANSWERED;
+        this.inquiryStatus = InquiryStatus.ANSWERED;
+    }
+
+    public boolean hasReplyDraft() {
+        return replyStatus == InquiryAnswerStatus.DRAFT;
     }
 
     public boolean isWrittenBy(String userUuid) {
@@ -121,24 +212,43 @@ public class Inquiry {
         return inquiryType == InquiryType.SHOP && Objects.equals(this.storeUuid, storeUuid);
     }
 
+    // 판매자에게 보이는 문의인지 (임시저장 문의는 작성자만 본다)
+    public boolean isVisibleToShop() {
+        return !isDraft();
+    }
+
+    public boolean isDraft() {
+        return inquiryStatus == InquiryStatus.DRAFT;
+    }
+
     public boolean isAnswered() {
-        return status == InquiryStatus.ANSWERED;
+        return inquiryStatus == InquiryStatus.ANSWERED;
     }
 
     public boolean hasRelatedOrder() {
         return relatedOrderUuid != null;
     }
 
-    private void validateWaiting() {
+    // 답변이 완료되면 문의를 수정할 수 없다
+    private void validateEditable() {
         if (isAnswered()) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_ALREADY_ANSWERED);
         }
     }
 
-    // 임시저장에서 등록할 때 유형이 비어 있을 수 있다
-    private static void validateRequiredType(InquiryType inquiryType, InquirySubtype subtype) {
-        if (inquiryType == null || subtype == null) {
-            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "문의 유형 누락");
+    // 답변은 발행된 문의에만 등록한다. 임시저장 문의는 판매자에게 없는 것으로 취급한다.
+    private void validateAnswerable() {
+        if (isDraft()) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND);
+        }
+        if (isAnswered()) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_ALREADY_ANSWERED);
+        }
+    }
+
+    private static void validateRecipient(InquiryType inquiryType) {
+        if (inquiryType == null) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "문의 수신 유형 누락");
         }
     }
 
@@ -187,6 +297,12 @@ public class Inquiry {
                 || replyContent.isBlank()
                 || replyContent.length() > REPLY_CONTENT_MAX_LENGTH) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT, "답변 본문 길이 오류");
+        }
+    }
+
+    private static void validateMaxLength(String value, int maxLength, String detail) {
+        if (value != null && value.length() > maxLength) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, detail);
         }
     }
 }

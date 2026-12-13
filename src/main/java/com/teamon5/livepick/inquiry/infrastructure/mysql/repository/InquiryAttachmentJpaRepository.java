@@ -16,5 +16,8 @@ public interface InquiryAttachmentJpaRepository extends JpaRepository<InquiryAtt
 
     Optional<InquiryAttachmentEntity> findByMediaId(Long mediaId);
 
+    List<InquiryAttachmentEntity> findAllByInquiryIdAndAttachTargetOrderBySortOrderAsc(
+            Long inquiryId, InquiryAttachTarget attachTarget);
+
     void deleteAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget);
 }

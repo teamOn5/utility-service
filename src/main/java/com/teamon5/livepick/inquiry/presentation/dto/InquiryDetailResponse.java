@@ -1,7 +1,8 @@
 package com.teamon5.livepick.inquiry.presentation.dto;
 
+import com.teamon5.livepick.inquiry.application.dto.InquiryAnswerDraftResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
-import com.teamon5.livepick.inquiry.application.dto.InquiryReplyDraftResult;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -22,9 +23,11 @@ public record InquiryDetailResponse(
         String title,
         String content,
         InquiryStatus status,
+        InquiryAnswerStatus replyStatus,
         String replyContent,
         String repliedByDisplayName,
         boolean replyNotifyCustomer,
+        LocalDateTime publishedAt,
         LocalDateTime repliedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
@@ -36,7 +39,7 @@ public record InquiryDetailResponse(
         return from(result, Optional.empty());
     }
 
-    public static InquiryDetailResponse from(InquiryDetailResult result, Optional<InquiryReplyDraftResult> draft) {
+    public static InquiryDetailResponse from(InquiryDetailResult result, Optional<InquiryAnswerDraftResult> draft) {
         return new InquiryDetailResponse(
                 result.inquiryId(),
                 result.inquiryNo(),
@@ -50,9 +53,11 @@ public record InquiryDetailResponse(
                 result.title(),
                 result.content(),
                 result.status(),
+                result.replyStatus(),
                 result.replyContent(),
                 result.repliedByDisplayName(),
                 result.replyNotifyCustomer(),
+                result.publishedAt(),
                 result.repliedAt(),
                 result.createdAt(),
                 result.updatedAt(),
