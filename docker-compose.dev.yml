@@ -1,25 +1,26 @@
 networks:
   spharos:
     external: true
+    name: ${DOCKER_NETWORK}
 
 services:
   category-service:
-    container_name: app-category-service-dev
+    container_name: ${DEV_CONTAINER_NAME}
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8327:8327"
+      - "${APP_PORT}:${APP_PORT}"
     networks:
       - spharos
     environment:
-      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m -XX:+UseG1GC
-      - SPRING_PROFILES_ACTIVE=dev
-      - SPRING_DATASOURCE_URL=jdbc:mysql://notification-mysql:3306/category_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=root
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
-      - EUREKA_INSTANCE_IP_ADDRESS=192.168.10.141
-      - EUREKA_INSTANCE_NON_SECURE_PORT=8327
+      - JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=${SPRING_JPA_HIBERNATE_DDL_AUTO}
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      - EUREKA_INSTANCE_IP_ADDRESS=${EUREKA_INSTANCE_IP_ADDRESS}
+      - EUREKA_INSTANCE_NON_SECURE_PORT=${APP_PORT}
     restart: always
