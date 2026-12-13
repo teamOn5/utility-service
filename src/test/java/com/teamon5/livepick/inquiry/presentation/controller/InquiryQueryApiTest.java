@@ -255,6 +255,32 @@ class InquiryQueryApiTest {
                 .andExpect(jsonPath("$.code").value("INQUIRY4040"));
     }
 
+    @Test
+    void 판매자_문의_현황은_쇼핑몰_기준_개수를_반환한다() throws Exception {
+        // 시드 기준 SHOP_1 수신 24건(모두 WAITING), SHOP_2 수신 1건(WAITING)
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/summary", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.waiting").value(24))
+                .andExpect(jsonPath("$.data.answered").value(0));
+
+        Inquiry answered = newShopInquiry(BUYER_A, SHOP_1, null, "답변 완료 문의");
+        answered.reply("답변", SELLER_ID, "김판매", false, LocalDateTime.now());
+        inquiryRepository.save(answered);
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/summary", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.waiting").value(24))
+                .andExpect(jsonPath("$.data.answered").value(1));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/summary", SHOP_2)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.waiting").value(1))
+                .andExpect(jsonPath("$.data.answered").value(0));
+    }
+
     private HttpHeaders headers(String accountId, String role) {
         HttpHeaders headers = new HttpHeaders();
         headers.add(AuthHeaders.ACCOUNT_ID, accountId);

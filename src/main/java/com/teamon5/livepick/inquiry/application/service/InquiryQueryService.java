@@ -58,6 +58,13 @@ public class InquiryQueryService {
         return InquiryDetailResult.from(findByPublicId(inquiryId));
     }
 
+    public InquiryStatusCountResult countShopInquiries(String shopId) {
+        return new InquiryStatusCountResult(
+                inquiryRepository.countByStore(shopId, InquiryStatus.WAITING),
+                inquiryRepository.countByStore(shopId, InquiryStatus.ANSWERED)
+        );
+    }
+
     private Inquiry findByPublicId(String inquiryId) {
         return inquiryRepository.findByPublicId(inquiryId)
                 .orElseThrow(() -> new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND));

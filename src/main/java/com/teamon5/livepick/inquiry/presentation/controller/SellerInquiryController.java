@@ -8,6 +8,7 @@ import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryStatusCountResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.ShopInquirySearchRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,14 @@ public class SellerInquiryController {
                 .findShopInquiries(request.toCondition(shopId))
                 .map(InquiryListResponse::from);
         return ApiResponses.ok(result);
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<InquiryStatusCountResponse>> countShopInquiries(
+            @PathVariable String shopId
+    ) {
+        return ApiResponses.ok(InquiryStatusCountResponse.from(
+                inquiryQueryService.countShopInquiries(shopId)));
     }
 
     @GetMapping("/{inquiryId}")

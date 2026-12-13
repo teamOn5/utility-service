@@ -46,6 +46,11 @@ GET {{baseUrl}}/api/v1/inquiries/{{otherInquiryId}}
 X-Account-Id: {{buyerId}}
 X-User-Role: {{buyerRole}}
 
+### [#24] 판매자 문의 현황 조회 (쇼핑몰 기준 waiting / answered)
+GET {{baseUrl}}/api/v1/seller/shops/{{shopId}}/inquiries/summary
+X-Account-Id: {{sellerId}}
+X-User-Role: {{sellerRole}}
+
 ### [#23] 판매자 문의 상세 조회 (수신한 문의)
 GET {{baseUrl}}/api/v1/seller/shops/{{shopId}}/inquiries/{{inquiryId}}
 X-Account-Id: {{sellerId}}

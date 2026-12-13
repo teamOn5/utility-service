@@ -91,6 +91,11 @@ public class InquiryRepositoryImpl implements InquiryRepository {
         return inquiryJpaRepository.countByUserUuidAndStatus(userUuid, status);
     }
 
+    @Override
+    public long countByStore(String storeUuid, InquiryStatus status) {
+        return inquiryJpaRepository.countByStoreUuidAndStatus(storeUuid, status);
+    }
+
     private InquiryEntity findEntityById(Long id) {
         return inquiryJpaRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND));

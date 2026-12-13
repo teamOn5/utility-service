@@ -25,6 +25,8 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
 
     long countByUserUuidAndStatus(String userUuid, InquiryStatus status);
 
+    long countByStoreUuidAndStatus(String storeUuid, InquiryStatus status);
+
     @Query("""
             select i from InquiryEntity i
             where i.userUuid = :userUuid
