@@ -50,8 +50,18 @@ public class InquiryAttachmentRepositoryImpl implements InquiryAttachmentReposit
     }
 
     @Override
+    public List<InquiryAttachment> findAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget) {
+        return inquiryAttachmentJpaRepository
+                .findAllByInquiryIdAndAttachTargetOrderBySortOrderAsc(inquiryId, attachTarget).stream()
+                .map(InquiryAttachmentMapper::toDomain)
+                .toList();
+    }
+
+    // 삭제를 먼저 반영해야 같은 파일을 다른 대상(임시저장 → 발행)으로 다시 연결할 수 있다
+    @Override
     @Transactional
     public void deleteAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget) {
         inquiryAttachmentJpaRepository.deleteAllByInquiryIdAndAttachTarget(inquiryId, attachTarget);
+        inquiryAttachmentJpaRepository.flush();
     }
 }

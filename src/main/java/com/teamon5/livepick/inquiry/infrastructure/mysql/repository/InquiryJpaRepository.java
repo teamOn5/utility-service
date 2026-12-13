@@ -42,6 +42,7 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
     @Query("""
             select i from InquiryEntity i
             where i.storeUuid = :storeUuid
+              and i.status <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
               and (:status is null or i.status = :status)
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
             order by i.createdAt desc, i.id desc
@@ -70,6 +71,7 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
     @Query("""
             select i from InquiryEntity i
             where i.inquiryType = :inquiryType
+              and i.status <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
               and (:status is null or i.status = :status)
             order by i.createdAt desc
             """)

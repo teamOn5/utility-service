@@ -2,6 +2,7 @@ package com.teamon5.livepick.inquiry.application.service;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.inquiry.application.client.InquiryMediaStorageClient;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAttachTarget;
 import com.teamon5.livepick.inquiry.domain.model.Inquiry;
 import com.teamon5.livepick.inquiry.domain.model.InquiryAttachment;
 import com.teamon5.livepick.inquiry.domain.model.InquiryMedia;
@@ -43,7 +44,8 @@ public class InquiryMediaQueryService {
 
     private void validateAccess(InquiryMedia media, String userUuid) {
         Optional<InquiryAttachment> attachment = inquiryAttachmentRepository.findByMediaId(media.getId());
-        if (attachment.isEmpty()) {
+        // 연결 전이거나 답변 임시저장 첨부이면 업로드한 본인만 연다 (임시저장은 작성자에게 보이지 않는다)
+        if (attachment.isEmpty() || attachment.get().getAttachTarget() == InquiryAttachTarget.REPLY_DRAFT) {
             if (!Objects.equals(media.getUploaderUuid(), userUuid)) {
                 throw new BusinessException(InquiryErrorCode.INQUIRY_MEDIA_ACCESS_DENIED);
             }

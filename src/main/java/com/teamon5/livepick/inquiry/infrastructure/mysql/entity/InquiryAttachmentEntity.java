@@ -45,7 +45,7 @@ public class InquiryAttachmentEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "attach_target", nullable = false, length = 10)
+    @Column(name = "attach_target", nullable = false, length = 12)
     private InquiryAttachTarget attachTarget;
 
     @Column(name = "sort_order", nullable = false)

@@ -75,7 +75,7 @@ public class InquiryEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "subtype", nullable = false, length = 20)
+    @Column(name = "subtype", length = 20)
     private InquirySubtype subtype;
 
     @Column(name = "related_order_uuid", columnDefinition = "CHAR(36)")
@@ -90,16 +90,25 @@ public class InquiryEntity {
     @Column(name = "related_product_uuid", columnDefinition = "CHAR(36)")
     private String relatedProductUuid;
 
-    @Column(name = "title", nullable = false, length = 50)
+    @Column(name = "title", length = 50)
     private String title;
 
-    @Column(name = "content", nullable = false, length = 2000)
+    @Column(name = "content", length = 2000)
     private String content;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 16)
     private InquiryStatus status;
+
+    @Column(name = "answer_draft_content", length = 2000)
+    private String answerDraftContent;
+
+    @Column(name = "answer_draft_notify_customer", nullable = false, columnDefinition = "TINYINT(1)")
+    private boolean answerDraftNotifyCustomer;
+
+    @Column(name = "answer_draft_updated_at", columnDefinition = "DATETIME(6)")
+    private LocalDateTime answerDraftUpdatedAt;
 
     @Column(name = "reply_content", length = 2000)
     private String replyContent;
@@ -124,12 +133,19 @@ public class InquiryEntity {
     @Column(name = "updated_at", nullable = false, columnDefinition = "DATETIME(6)")
     private LocalDateTime updatedAt;
 
-    // 답변 이후 변경되는 값만 반영한다 (id, 작성자, 주문 연동 정보는 불변)
+    // 변경 가능한 값만 반영한다 (id, 작성자, 수신 쇼핑몰은 불변)
     public void applyDomain(Inquiry inquiry) {
         this.subtype = inquiry.getSubtype();
         this.title = inquiry.getTitle();
         this.content = inquiry.getContent();
+        this.relatedOrderUuid = inquiry.getRelatedOrderUuid();
+        this.relatedOrderNo = inquiry.getRelatedOrderNo();
+        this.relatedOrderItemUuid = inquiry.getRelatedOrderItemUuid();
+        this.relatedProductUuid = inquiry.getRelatedProductUuid();
         this.status = inquiry.getStatus();
+        this.answerDraftContent = inquiry.getAnswerDraftContent();
+        this.answerDraftNotifyCustomer = inquiry.isAnswerDraftNotifyCustomer();
+        this.answerDraftUpdatedAt = inquiry.getAnswerDraftUpdatedAt();
         this.replyContent = inquiry.getReplyContent();
         this.repliedByUserUuid = inquiry.getRepliedByUserUuid();
         this.repliedByDisplayName = inquiry.getRepliedByDisplayName();

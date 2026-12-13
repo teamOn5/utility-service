@@ -12,6 +12,7 @@ import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryAnswerRequest;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryAnswerResponse;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryAnswerUpdateRequest;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryStatusCountResponse;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -62,7 +64,7 @@ public class SellerInquiryController {
     ) {
         return ApiResponses.ok(InquiryDetailResponse.from(
                 inquiryQueryService.findShopInquiry(inquiryId),
-                inquiryQueryService.findReplyDraft(shopId, inquiryId)));
+                inquiryQueryService.findAnswerDraft(shopId, inquiryId)));
     }
 
     // 답변 등록 (status=DRAFT 임시저장 / PUBLISHED 발행, 기본 발행). 발행은 WAITING 문의에 1회만 가능하다.
@@ -78,5 +80,17 @@ public class SellerInquiryController {
         return response.answerStatus() == InquiryAnswerStatus.DRAFT
                 ? ApiResponses.ok(response)
                 : ApiResponses.created(response);
+    }
+
+    // 답변 임시저장 수정 (보낸 필드만 변경, status=PUBLISHED면 발행). 임시저장이 있을 때만 가능하다.
+    @PatchMapping("/{inquiryId}/answers")
+    public ResponseEntity<ApiResponse<InquiryAnswerResponse>> updateAnswer(
+            @CurrentUser AuthUser user,
+            @PathVariable String shopId,
+            @PathVariable String inquiryId,
+            @RequestBody InquiryAnswerUpdateRequest request
+    ) {
+        return ApiResponses.ok(InquiryAnswerResponse.from(
+                inquiryCommandService.updateAnswer(request.toCommand(user.accountId().toString(), shopId, inquiryId))));
     }
 }
