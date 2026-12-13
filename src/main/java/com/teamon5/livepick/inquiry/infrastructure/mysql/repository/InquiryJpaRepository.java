@@ -27,7 +27,7 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
             select i from InquiryEntity i
             where i.userUuid = :userUuid
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
-            order by i.createdAt desc
+            order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByUser(
             @Param("userUuid") String userUuid,

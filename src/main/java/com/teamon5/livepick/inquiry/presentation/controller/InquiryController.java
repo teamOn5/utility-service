@@ -1,0 +1,35 @@
+package com.teamon5.livepick.inquiry.presentation.controller;
+
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
+import com.msa.common.core.page.PageResult;
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
+import com.teamon5.livepick.inquiry.presentation.dto.MyInquirySearchRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/inquiries")
+@RequiredArgsConstructor
+public class InquiryController {
+
+    private final InquiryQueryService inquiryQueryService;
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<PageResult<InquiryListResponse>>> findMyInquiries(
+            @CurrentUser AuthUser user,
+            @ModelAttribute MyInquirySearchRequest request
+    ) {
+        PageResult<InquiryListResponse> result = inquiryQueryService
+                .findMyInquiries(request.toCondition(user.accountId().toString()))
+                .map(InquiryListResponse::from);
+        return ApiResponses.ok(result);
+    }
+}

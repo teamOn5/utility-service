@@ -1,0 +1,152 @@
+package com.teamon5.livepick.inquiry.presentation.controller;
+
+import com.jayway.jsonpath.JsonPath;
+import com.msa.common.auth.AuthHeaders;
+import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
+import com.teamon5.livepick.inquiry.domain.model.Inquiry;
+import com.teamon5.livepick.inquiry.domain.repository.InquiryRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class InquiryQueryApiTest {
+
+    private static final String BUYER_A = "11111111-1111-1111-1111-111111111111";
+    private static final String BUYER_B = "22222222-2222-2222-2222-222222222222";
+    private static final String SHOP_1 = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    private static final String SHOP_2 = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    private static final String ORDER_NO = "ORD-8492048";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private InquiryRepository inquiryRepository;
+
+    private int inquirySeq;
+
+    @BeforeEach
+    void seed() {
+        // BUYER_A -> SHOP_1 23건 (앞 3건 주문 연동), BUYER_A -> SHOP_2 1건, SYSTEM 1건, BUYER_B -> SHOP_1 1건
+        for (int i = 0; i < 23; i++) {
+            inquiryRepository.save(newShopInquiry(BUYER_A, SHOP_1, i < 3 ? ORDER_NO : null, "SHOP1 문의 " + i));
+        }
+        inquiryRepository.save(newShopInquiry(BUYER_A, SHOP_2, null, "SHOP2 문의"));
+        inquiryRepository.save(Inquiry.create(
+                "INQ-20261201-900", BUYER_A, InquiryType.SYSTEM, null, InquirySubtype.USER,
+                null, null, null, null, "고객센터 문의", "LIVE PICK 고객센터에 문의드립니다. 내용 본문입니다."));
+        inquiryRepository.save(newShopInquiry(BUYER_B, SHOP_1, null, "BUYER_B 문의"));
+    }
+
+    @Test
+    void 내_문의_목록은_본인_문의만_기본_페이징으로_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/me").headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("COMMON2000"))
+                .andExpect(jsonPath("$.data.page").value(0))
+                .andExpect(jsonPath("$.data.size").value(20))
+                .andExpect(jsonPath("$.data.totalElements").value(25))
+                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.content.length()").value(20))
+                .andExpect(jsonPath("$.data.hasNext").value(true))
+                .andExpect(jsonPath("$.data.content[0].inquiryNo").value("INQ-20261201-900"));
+    }
+
+    @Test
+    void 내_문의_목록_두번째_페이지는_나머지를_반환하고_hasNext가_false다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/me?page=1").headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(5))
+                .andExpect(jsonPath("$.data.hasNext").value(false));
+    }
+
+    @Test
+    void 내_문의_목록을_작은_size로_전부_순회하면_중복과_누락이_없다() throws Exception {
+        Set<String> seen = new HashSet<>();
+        int totalPages;
+        int page = 0;
+        do {
+            MvcResult result = mockMvc.perform(get("/api/v1/inquiries/me?page={p}&size=4", page)
+                            .headers(headers(BUYER_A, "MEMBER")))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            String body = result.getResponse().getContentAsString();
+            List<String> ids = JsonPath.read(body, "$.data.content[*].inquiryId");
+            seen.addAll(ids);
+            totalPages = JsonPath.read(body, "$.data.totalPages");
+            page++;
+        } while (page < totalPages);
+
+        assertThat(totalPages).isEqualTo(7);
+        assertThat(seen).hasSize(25);
+    }
+
+    @Test
+    void 내_문의_목록은_주문번호로_필터링한다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/me?relatedOrderNo={o}", ORDER_NO).headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3))
+                .andExpect(jsonPath("$.data.content[0].relatedOrderNo").value(ORDER_NO));
+    }
+
+    @Test
+    void 페이지_범위를_벗어난_요청은_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/me?size=101").headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/inquiries/me?size=0").headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/inquiries/me?page=-1").headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 인증_헤더가_없으면_사용자_API는_거부된다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/me"))
+                .andExpect(status().is4xxClientError());
+    }
+
+    private HttpHeaders headers(String accountId, String role) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(AuthHeaders.ACCOUNT_ID, accountId);
+        headers.add(AuthHeaders.USER_ROLE, role);
+        return headers;
+    }
+
+    private Inquiry newShopInquiry(String userUuid, String storeUuid, String orderNo, String title) {
+        inquirySeq++;
+        return Inquiry.create(
+                "INQ-20261201-" + String.format("%03d", inquirySeq),
+                userUuid,
+                InquiryType.SHOP,
+                storeUuid,
+                InquirySubtype.ORDER,
+                orderNo == null ? null : "cccccccc-cccc-cccc-cccc-cccccccccccc",
+                orderNo,
+                null,
+                null,
+                title,
+                "문의 본문입니다. 최소 글자 수를 충족하는 내용입니다."
+        );
+    }
+}
