@@ -179,6 +179,58 @@ class InquiryQueryApiTest {
                 .andExpect(jsonPath("$.data.answered").value(1));
     }
 
+    @Test
+    void 판매자_문의_목록은_해당_쇼핑몰_문의만_페이징해서_반환한다() throws Exception {
+        // SHOP_1 수신 문의는 시드 기준 24건 (BUYER_A 23 + BUYER_B 1), 모두 WAITING
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries", SHOP_1).headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(24))
+                .andExpect(jsonPath("$.data.content.length()").value(20))
+                .andExpect(jsonPath("$.data.hasNext").value(true));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries?page=1", SHOP_1).headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(4))
+                .andExpect(jsonPath("$.data.hasNext").value(false));
+    }
+
+    @Test
+    void 판매자_문의_목록은_상태와_주문번호로_필터링한다() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            Inquiry answered = newShopInquiry(BUYER_A, SHOP_1, null, "답변 완료 " + i);
+            answered.reply("답변", SELLER_ID, "김판매", false, LocalDateTime.now());
+            inquiryRepository.save(answered);
+        }
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries?status=ANSWERED", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries?status=WAITING", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(24));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries?relatedOrderNo={o}", SHOP_1, ORDER_NO)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3));
+    }
+
+    @Test
+    void 판매자_문의_목록_잘못된_상태값은_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries?status=UNKNOWN", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 판매자_API는_판매자_권한이_없으면_403을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries", SHOP_1).headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isForbidden());
+    }
+
     private HttpHeaders headers(String accountId, String role) {
         HttpHeaders headers = new HttpHeaders();
         headers.add(AuthHeaders.ACCOUNT_ID, accountId);

@@ -42,7 +42,7 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
             where i.storeUuid = :storeUuid
               and (:status is null or i.status = :status)
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
-            order by i.createdAt desc
+            order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByStore(
             @Param("storeUuid") String storeUuid,
