@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.teamon5'
 version = '0.0.1-SNAPSHOT'
-description = 'category-service'
+description = 'utility-service'
 
 java {
     toolchain {
