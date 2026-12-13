@@ -8,11 +8,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
@@ -38,6 +40,22 @@ public class S3InquiryMediaStorageClient implements InquiryMediaStorageClient {
                 .build();
         try {
             return s3Presigner.presignPutObject(request).url().toString();
+        } catch (SdkException e) {
+            throw new BusinessException(InquiryErrorCode.INQUIRY_MEDIA_STORAGE_FAILED, e);
+        }
+    }
+
+    @Override
+    public String presignDownload(String key, Duration validity) {
+        GetObjectPresignRequest request = GetObjectPresignRequest.builder()
+                .signatureDuration(validity)
+                .getObjectRequest(GetObjectRequest.builder()
+                        .bucket(properties.bucket())
+                        .key(key)
+                        .build())
+                .build();
+        try {
+            return s3Presigner.presignGetObject(request).url().toString();
         } catch (SdkException e) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_MEDIA_STORAGE_FAILED, e);
         }

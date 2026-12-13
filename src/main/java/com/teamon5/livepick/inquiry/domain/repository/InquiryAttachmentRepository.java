@@ -4,6 +4,7 @@ import com.teamon5.livepick.inquiry.domain.enums.InquiryAttachTarget;
 import com.teamon5.livepick.inquiry.domain.model.InquiryAttachment;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface InquiryAttachmentRepository {
 
@@ -12,6 +13,8 @@ public interface InquiryAttachmentRepository {
     List<InquiryAttachment> findAllByInquiryId(Long inquiryId);
 
     boolean existsByMediaId(Long mediaId);
+
+    Optional<InquiryAttachment> findByMediaId(Long mediaId);
 
     void deleteAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget);
 }

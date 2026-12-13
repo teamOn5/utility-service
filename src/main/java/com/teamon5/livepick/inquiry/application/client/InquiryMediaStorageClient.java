@@ -9,5 +9,7 @@ public interface InquiryMediaStorageClient {
 
     String presignUpload(String key, String contentType, Duration validity);
 
+    String presignDownload(String key, Duration validity);
+
     Optional<StoredObject> findObject(String key);
 }

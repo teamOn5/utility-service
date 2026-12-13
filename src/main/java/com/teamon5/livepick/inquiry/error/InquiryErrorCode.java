@@ -17,6 +17,7 @@ public enum InquiryErrorCode implements ErrorCode {
     INQUIRY_MEDIA_UPLOAD_EXPIRED(HttpStatus.BAD_REQUEST, "INQUIRY4009", "업로드 가능 시간이 만료되었습니다."),
     INQUIRY_ACCESS_DENIED(HttpStatus.FORBIDDEN, "INQUIRY4030", "문의에 접근할 권한이 없습니다."),
     INQUIRY_MEDIA_UPLOADER_MISMATCH(HttpStatus.FORBIDDEN, "INQUIRY4031", "업로드를 요청한 사용자가 아닙니다."),
+    INQUIRY_MEDIA_ACCESS_DENIED(HttpStatus.FORBIDDEN, "INQUIRY4032", "첨부파일을 볼 권한이 없습니다."),
     INQUIRY_NOT_FOUND(HttpStatus.NOT_FOUND, "INQUIRY4040", "문의를 찾을 수 없습니다."),
     INQUIRY_MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "INQUIRY4041", "첨부 파일을 찾을 수 없습니다."),
     INQUIRY_DRAFT_NOT_FOUND(HttpStatus.NOT_FOUND, "INQUIRY4042", "임시저장 글을 찾을 수 없습니다."),
