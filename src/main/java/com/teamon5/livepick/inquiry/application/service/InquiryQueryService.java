@@ -6,7 +6,9 @@ import com.msa.common.core.page.PageConstants;
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryResult;
+import com.teamon5.livepick.inquiry.application.dto.InquiryStatusCountResult;
 import com.teamon5.livepick.inquiry.application.dto.MyInquirySearchCondition;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.model.Inquiry;
 import com.teamon5.livepick.inquiry.domain.repository.InquiryRepository;
 import com.teamon5.livepick.inquiry.error.InquiryErrorCode;
@@ -34,6 +36,13 @@ public class InquiryQueryService {
             throw new BusinessException(InquiryErrorCode.INQUIRY_ACCESS_DENIED);
         }
         return InquiryDetailResult.from(inquiry);
+    }
+
+    public InquiryStatusCountResult countMyInquiries(String userUuid) {
+        return new InquiryStatusCountResult(
+                inquiryRepository.countByUser(userUuid, InquiryStatus.WAITING),
+                inquiryRepository.countByUser(userUuid, InquiryStatus.ANSWERED)
+        );
     }
 
     private Inquiry findByPublicId(String inquiryId) {

@@ -42,6 +42,11 @@ GET {{baseUrl}}/api/v1/inquiries/{{otherInquiryId}}
 X-Account-Id: {{buyerId}}
 X-User-Role: {{buyerRole}}
 
+### [#21] 내 문의 상태별 개수 조회 (waiting / answered)
+GET {{baseUrl}}/api/v1/inquiries/me/status-counts
+X-Account-Id: {{buyerId}}
+X-User-Role: {{buyerRole}}
+
 ### [#20] 내 문의 상세 조회 - 존재하지 않는 문의 (→ 404 INQUIRY4040)
 GET {{baseUrl}}/api/v1/inquiries/00000000-0000-0000-0000-000000000000
 X-Account-Id: {{buyerId}}

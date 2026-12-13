@@ -23,6 +23,8 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
 
     Optional<InquiryEntity> findFirstByInquiryNoStartingWithOrderByInquiryNoDesc(String inquiryNoPrefix);
 
+    long countByUserUuidAndStatus(String userUuid, InquiryStatus status);
+
     @Query("""
             select i from InquiryEntity i
             where i.userUuid = :userUuid

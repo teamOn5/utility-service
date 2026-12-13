@@ -8,6 +8,7 @@ import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryStatusCountResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.MyInquirySearchRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,12 @@ public class InquiryController {
                 .findMyInquiries(request.toCondition(user.accountId().toString()))
                 .map(InquiryListResponse::from);
         return ApiResponses.ok(result);
+    }
+
+    @GetMapping("/me/status-counts")
+    public ResponseEntity<ApiResponse<InquiryStatusCountResponse>> countMyInquiries(@CurrentUser AuthUser user) {
+        return ApiResponses.ok(InquiryStatusCountResponse.from(
+                inquiryQueryService.countMyInquiries(user.accountId().toString())));
     }
 
     @GetMapping("/{inquiryId}")
