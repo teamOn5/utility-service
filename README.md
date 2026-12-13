@@ -5,8 +5,8 @@ Livepick MSA의 Category Service입니다.
 ## 기술 스택
 
 - Java 17
-- Spring Boot 4.1.2
-- Spring Cloud 2025.1.5
+- Spring Boot 4.2.0
+- Spring Cloud 2026.0.0
 - Gradle Wrapper 9.6.0
 - MySQL / Spring Data JPA
 - Eureka Client

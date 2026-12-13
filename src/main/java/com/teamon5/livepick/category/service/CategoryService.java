@@ -24,6 +24,9 @@ public class CategoryService {
 
     @Transactional
     public CategoryResponse create(CategoryCreateRequest request) {
+        if (categoryRepository.existsByCategoryName(request.categoryName())) {
+            throw duplicatedName(request.categoryName());
+        }
         Category category = Category.create(request.categoryName(), request.displayOrder());
         return CategoryResponse.from(categoryRepository.save(category));
     }
@@ -61,7 +64,12 @@ public class CategoryService {
     @Transactional
     public CategoryResponse update(String categoryUuid, CategoryUpdateRequest request) {
         Category category = getCategory(categoryUuid);
+        if (categoryRepository.existsByCategoryNameAndCategoryUuidNot(request.categoryName(), categoryUuid)) {
+            throw duplicatedName(request.categoryName());
+        }
         category.update(request.categoryName(), request.displayOrder());
+        // 응답에 갱신된 version, updatedAt 을 담기 위해 먼저 반영한다
+        categoryRepository.flush();
         return CategoryResponse.from(category);
     }
 
@@ -69,12 +77,20 @@ public class CategoryService {
     public CategoryResponse changeStatus(String categoryUuid, CategoryStatusRequest request) {
         Category category = getCategory(categoryUuid);
         category.changeStatus(request.status());
+        categoryRepository.flush();
         return CategoryResponse.from(category);
     }
 
     @Transactional
     public void delete(String categoryUuid) {
         categoryRepository.delete(getCategory(categoryUuid));
+    }
+
+    private BusinessException duplicatedName(String categoryName) {
+        return new BusinessException(
+                CategoryErrorCode.CATEGORY_NAME_DUPLICATED,
+                "categoryName=" + categoryName
+        );
     }
 
     private Category getCategory(String categoryUuid) {

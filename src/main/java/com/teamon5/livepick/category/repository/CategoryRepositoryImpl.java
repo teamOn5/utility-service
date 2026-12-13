@@ -25,6 +25,21 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
+    public boolean existsByCategoryName(String categoryName) {
+        return categoryJpaRepository.existsByCategoryName(categoryName);
+    }
+
+    @Override
+    public boolean existsByCategoryNameAndCategoryUuidNot(String categoryName, String categoryUuid) {
+        return categoryJpaRepository.existsByCategoryNameAndCategoryUuidNot(categoryName, categoryUuid);
+    }
+
+    @Override
+    public void flush() {
+        categoryJpaRepository.flush();
+    }
+
+    @Override
     public List<Category> findAll() {
         return categoryJpaRepository.findAllByOrderByDisplayOrderAscCategoryNameAsc();
     }

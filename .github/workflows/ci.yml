@@ -1,14 +1,6 @@
 name: CI workflow
 
 on:
-  push:
-    branches:
-      - 'feat/**'
-      - 'fix/**'
-      - 'refactor/**'
-      - 'hotfix/**'
-      - 'chore/**'
-      - 'test/**'
   pull_request:
     branches: [ "develop", "main" ]
 
@@ -20,8 +12,8 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     env:
-      GITHUB_USERNAME: ${{ github.actor }}
-      GITHUB_TOKEN: ${{ secrets.MINMINTOKEN }}
+      GITHUB_USERNAME: ${{ secrets.GH_USERNAME }}
+      GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

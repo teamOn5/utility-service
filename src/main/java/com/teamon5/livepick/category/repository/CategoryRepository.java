@@ -12,6 +12,12 @@ public interface CategoryRepository {
 
     Optional<Category> findByCategoryUuid(String categoryUuid);
 
+    boolean existsByCategoryName(String categoryName);
+
+    boolean existsByCategoryNameAndCategoryUuidNot(String categoryName, String categoryUuid);
+
+    void flush();
+
     List<Category> findAll();
 
     List<Category> findAllByStatus(CategoryStatus status);
