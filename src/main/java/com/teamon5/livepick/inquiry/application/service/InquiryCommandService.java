@@ -50,7 +50,7 @@ public class InquiryCommandService {
                 command.shopUuid(),
                 command.subtype(),
                 command.orderUuid(),
-                null,
+                command.orderNo(),
                 command.orderItemUuid(),
                 command.productUuid(),
                 command.title(),

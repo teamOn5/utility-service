@@ -11,6 +11,7 @@ public record InquiryCreateCommand(
         InquiryType recipientType,
         String shopUuid,
         String orderUuid,
+        String orderNo,
         String orderItemUuid,
         String productUuid,
         String title,

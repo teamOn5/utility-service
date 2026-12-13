@@ -113,6 +113,20 @@ class InquiryCreateApiTest {
     }
 
     @Test
+    void 주문_ID와_주문번호를_함께_보내면_등록된다() throws Exception {
+        mockMvc.perform(post("/api/v1/inquiries")
+                        .headers(headers(BUYER_A))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"DELIVERY","recipientType":"SHOP","shopId":"%s",
+                                 "orderId":"cccccccc-cccc-cccc-cccc-cccccccccccc","orderNo":"ORD-8492048",
+                                 "title":"배송 문의","content":"%s"}
+                                """.formatted(SHOP_1, CONTENT)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.inquiryNo").value(org.hamcrest.Matchers.startsWith("INQ-")));
+    }
+
+    @Test
     void 주문_ID만_있고_주문번호가_없으면_400을_반환한다() throws Exception {
         mockMvc.perform(post("/api/v1/inquiries")
                         .headers(headers(BUYER_A))
