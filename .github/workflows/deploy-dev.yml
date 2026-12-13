@@ -33,7 +33,7 @@ jobs:
       - name: 3. Gradle 빌드
         shell: cmd
         env:
-          GITHUB_USERNAME: ${{ github.actor }}
+          GITHUB_USERNAME: ${{ secrets.GH_USERNAME }}
           GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: gradlew.bat clean bootJar -x test --no-daemon
 
