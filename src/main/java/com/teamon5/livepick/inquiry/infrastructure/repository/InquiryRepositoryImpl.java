@@ -86,6 +86,28 @@ public class InquiryRepositoryImpl implements InquiryRepository {
         return toPageResult(result, page, size);
     }
 
+    @Override
+    public long countByUser(String userUuid, InquiryStatus status) {
+        return inquiryJpaRepository.countByUserUuidAndStatus(userUuid, status);
+    }
+
+    @Override
+    public long countByStore(String storeUuid, InquiryStatus status) {
+        return inquiryJpaRepository.countByStoreUuidAndStatus(storeUuid, status);
+    }
+
+    @Override
+    public PageResult<Inquiry> findAllAnsweredByStoreAndReplier(
+            String storeUuid,
+            String repliedByUserUuid,
+            int page,
+            int size
+    ) {
+        Page<InquiryEntity> result = inquiryJpaRepository.findAllByStoreAndReplier(
+                storeUuid, InquiryStatus.ANSWERED, repliedByUserUuid, PageRequest.of(page, size));
+        return toPageResult(result, page, size);
+    }
+
     private InquiryEntity findEntityById(Long id) {
         return inquiryJpaRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND));

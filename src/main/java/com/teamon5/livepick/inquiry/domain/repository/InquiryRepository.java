@@ -31,4 +31,10 @@ public interface InquiryRepository {
     );
 
     PageResult<Inquiry> findAllByType(InquiryType inquiryType, InquiryStatus status, int page, int size);
+
+    long countByUser(String userUuid, InquiryStatus status);
+
+    long countByStore(String storeUuid, InquiryStatus status);
+
+    PageResult<Inquiry> findAllAnsweredByStoreAndReplier(String storeUuid, String repliedByUserUuid, int page, int size);
 }

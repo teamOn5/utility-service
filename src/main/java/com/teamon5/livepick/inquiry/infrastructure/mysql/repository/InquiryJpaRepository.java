@@ -23,11 +23,15 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
 
     Optional<InquiryEntity> findFirstByInquiryNoStartingWithOrderByInquiryNoDesc(String inquiryNoPrefix);
 
+    long countByUserUuidAndStatus(String userUuid, InquiryStatus status);
+
+    long countByStoreUuidAndStatus(String storeUuid, InquiryStatus status);
+
     @Query("""
             select i from InquiryEntity i
             where i.userUuid = :userUuid
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
-            order by i.createdAt desc
+            order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByUser(
             @Param("userUuid") String userUuid,
@@ -40,12 +44,26 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
             where i.storeUuid = :storeUuid
               and (:status is null or i.status = :status)
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
-            order by i.createdAt desc
+            order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByStore(
             @Param("storeUuid") String storeUuid,
             @Param("status") InquiryStatus status,
             @Param("relatedOrderNo") String relatedOrderNo,
+            Pageable pageable
+    );
+
+    @Query("""
+            select i from InquiryEntity i
+            where i.storeUuid = :storeUuid
+              and i.status = :status
+              and i.repliedByUserUuid = :repliedByUserUuid
+            order by i.createdAt desc, i.id desc
+            """)
+    Page<InquiryEntity> findAllByStoreAndReplier(
+            @Param("storeUuid") String storeUuid,
+            @Param("status") InquiryStatus status,
+            @Param("repliedByUserUuid") String repliedByUserUuid,
             Pageable pageable
     );
 

@@ -1,0 +1,53 @@
+package com.teamon5.livepick.inquiry.presentation.dto;
+
+import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
+import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
+
+import java.time.LocalDateTime;
+
+public record InquiryDetailResponse(
+        String inquiryId,
+        String inquiryNo,
+        InquiryType inquiryType,
+        String storeUuid,
+        InquirySubtype subtype,
+        String relatedOrderUuid,
+        String relatedOrderNo,
+        String relatedOrderItemUuid,
+        String relatedProductUuid,
+        String title,
+        String content,
+        InquiryStatus status,
+        String replyContent,
+        String repliedByDisplayName,
+        boolean replyNotifyCustomer,
+        LocalDateTime repliedAt,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
+) {
+
+    public static InquiryDetailResponse from(InquiryDetailResult result) {
+        return new InquiryDetailResponse(
+                result.inquiryId(),
+                result.inquiryNo(),
+                result.inquiryType(),
+                result.storeUuid(),
+                result.subtype(),
+                result.relatedOrderUuid(),
+                result.relatedOrderNo(),
+                result.relatedOrderItemUuid(),
+                result.relatedProductUuid(),
+                result.title(),
+                result.content(),
+                result.status(),
+                result.replyContent(),
+                result.repliedByDisplayName(),
+                result.replyNotifyCustomer(),
+                result.repliedAt(),
+                result.createdAt(),
+                result.updatedAt()
+        );
+    }
+}
