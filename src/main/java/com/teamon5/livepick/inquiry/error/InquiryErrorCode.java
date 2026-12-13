@@ -22,7 +22,10 @@ public enum InquiryErrorCode implements ErrorCode {
     INQUIRY_DRAFT_NOT_FOUND(HttpStatus.NOT_FOUND, "INQUIRY4042", "임시저장 글을 찾을 수 없습니다."),
     INQUIRY_ALREADY_ANSWERED(HttpStatus.CONFLICT, "INQUIRY4090", "이미 답변이 등록된 문의입니다."),
     INQUIRY_MEDIA_ALREADY_COMPLETED(HttpStatus.CONFLICT, "INQUIRY4091", "이미 업로드가 완료된 파일입니다."),
-    INQUIRY_MEDIA_ALREADY_ATTACHED(HttpStatus.CONFLICT, "INQUIRY4092", "이미 다른 문의에 첨부된 파일입니다.");
+    INQUIRY_MEDIA_ALREADY_ATTACHED(HttpStatus.CONFLICT, "INQUIRY4092", "이미 다른 문의에 첨부된 파일입니다."),
+    INQUIRY_MEDIA_OBJECT_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, "INQUIRY4220", "업로드된 파일 정보가 발급 내용과 다릅니다."),
+    INQUIRY_REPLY_MEDIA_FORBIDDEN(HttpStatus.FORBIDDEN, "INQUIRY4034", "답변 첨부 권한이 없습니다."),
+    INQUIRY_MEDIA_STORAGE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "INQUIRY5030", "파일 저장소 요청에 실패했습니다. 잠시 후 다시 시도해주세요.");
 
     private final HttpStatus status;
     private final String code;
