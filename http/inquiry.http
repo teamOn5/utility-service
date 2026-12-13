@@ -46,6 +46,11 @@ GET {{baseUrl}}/api/v1/inquiries/{{otherInquiryId}}
 X-Account-Id: {{buyerId}}
 X-User-Role: {{buyerRole}}
 
+### [#25] 이전 답변 목록 조회 (호출자가 작성한 답변만, 페이징)
+GET {{baseUrl}}/api/v1/seller/shops/{{shopId}}/inquiry-answers?page=0&size=10
+X-Account-Id: {{sellerId}}
+X-User-Role: {{sellerRole}}
+
 ### [#24] 판매자 문의 현황 조회 (쇼핑몰 기준 waiting / answered)
 GET {{baseUrl}}/api/v1/seller/shops/{{shopId}}/inquiries/summary
 X-Account-Id: {{sellerId}}

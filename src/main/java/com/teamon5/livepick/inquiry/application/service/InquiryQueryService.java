@@ -8,6 +8,7 @@ import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryStatusCountResult;
 import com.teamon5.livepick.inquiry.application.dto.MyInquirySearchCondition;
+import com.teamon5.livepick.inquiry.application.dto.ShopAnswerSearchCondition;
 import com.teamon5.livepick.inquiry.application.dto.ShopInquirySearchCondition;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.model.Inquiry;
@@ -63,6 +64,13 @@ public class InquiryQueryService {
                 inquiryRepository.countByStore(shopId, InquiryStatus.WAITING),
                 inquiryRepository.countByStore(shopId, InquiryStatus.ANSWERED)
         );
+    }
+
+    public PageResult<InquiryDetailResult> findShopAnswers(ShopAnswerSearchCondition condition) {
+        validatePaging(condition.page(), condition.size());
+        return inquiryRepository.findAllAnsweredByStoreAndReplier(
+                        condition.shopId(), condition.replierUuid(), condition.page(), condition.size())
+                .map(InquiryDetailResult::from);
     }
 
     private Inquiry findByPublicId(String inquiryId) {

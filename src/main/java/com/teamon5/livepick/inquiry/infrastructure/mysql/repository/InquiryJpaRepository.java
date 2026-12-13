@@ -55,6 +55,20 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
 
     @Query("""
             select i from InquiryEntity i
+            where i.storeUuid = :storeUuid
+              and i.status = :status
+              and i.repliedByUserUuid = :repliedByUserUuid
+            order by i.createdAt desc, i.id desc
+            """)
+    Page<InquiryEntity> findAllByStoreAndReplier(
+            @Param("storeUuid") String storeUuid,
+            @Param("status") InquiryStatus status,
+            @Param("repliedByUserUuid") String repliedByUserUuid,
+            Pageable pageable
+    );
+
+    @Query("""
+            select i from InquiryEntity i
             where i.inquiryType = :inquiryType
               and (:status is null or i.status = :status)
             order by i.createdAt desc

@@ -39,6 +39,7 @@ class InquiryQueryApiTest {
     private static final String SHOP_2 = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final String ORDER_NO = "ORD-8492048";
     private static final String SELLER_ID = "33333333-3333-3333-3333-333333333333";
+    private static final String OTHER_SELLER_ID = "44444444-4444-4444-4444-444444444444";
 
     @Autowired
     private MockMvc mockMvc;
@@ -279,6 +280,43 @@ class InquiryQueryApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.waiting").value(1))
                 .andExpect(jsonPath("$.data.answered").value(0));
+    }
+
+    @Test
+    void 이전_답변_목록은_호출자가_작성한_답변만_페이징해서_반환한다() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            Inquiry answered = newShopInquiry(BUYER_A, SHOP_1, null, "답변 완료 " + i);
+            answered.reply("답변 " + i, SELLER_ID, "김판매", false, LocalDateTime.now());
+            inquiryRepository.save(answered);
+        }
+        // 같은 쇼핑몰의 다른 판매자 답변은 제외되어야 함
+        for (int i = 0; i < 2; i++) {
+            Inquiry otherSeller = newShopInquiry(BUYER_A, SHOP_1, null, "다른 판매자 답변 " + i);
+            otherSeller.reply("다른 판매자 답변", OTHER_SELLER_ID, "박판매", false, LocalDateTime.now());
+            inquiryRepository.save(otherSeller);
+        }
+        // 다른 쇼핑몰의 답변은 포함되면 안 됨
+        Inquiry otherShop = newShopInquiry(BUYER_A, SHOP_2, null, "SHOP2 답변");
+        otherShop.reply("다른 샵 답변", SELLER_ID, "김판매", false, LocalDateTime.now());
+        inquiryRepository.save(otherShop);
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiry-answers", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3))
+                .andExpect(jsonPath("$.data.content[0].status").value("ANSWERED"))
+                .andExpect(jsonPath("$.data.content[0].replyContent").exists());
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiry-answers?size=2&page=1", SHOP_1)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.hasNext").value(false));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiry-answers", SHOP_1)
+                        .headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isForbidden());
     }
 
     private HttpHeaders headers(String accountId, String role) {
