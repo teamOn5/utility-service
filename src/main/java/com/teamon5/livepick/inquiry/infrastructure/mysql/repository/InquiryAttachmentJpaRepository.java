@@ -1,0 +1,17 @@
+package com.teamon5.livepick.inquiry.infrastructure.mysql.repository;
+
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAttachTarget;
+import com.teamon5.livepick.inquiry.infrastructure.mysql.entity.InquiryAttachmentEntity;
+import com.teamon5.livepick.inquiry.infrastructure.mysql.entity.InquiryAttachmentId;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface InquiryAttachmentJpaRepository extends JpaRepository<InquiryAttachmentEntity, InquiryAttachmentId> {
+
+    List<InquiryAttachmentEntity> findAllByInquiryId(Long inquiryId);
+
+    boolean existsByMediaId(Long mediaId);
+
+    void deleteAllByInquiryIdAndAttachTarget(Long inquiryId, InquiryAttachTarget attachTarget);
+}
