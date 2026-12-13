@@ -2,6 +2,7 @@ package com.teamon5.livepick.inquiry.presentation.dto;
 
 import com.teamon5.livepick.inquiry.application.dto.InquiryAnswerDraftResult;
 import com.teamon5.livepick.inquiry.application.dto.InquiryDetailResult;
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -22,6 +23,7 @@ public record InquiryDetailResponse(
         String title,
         String content,
         InquiryStatus status,
+        InquiryAnswerStatus replyStatus,
         String replyContent,
         String repliedByDisplayName,
         boolean replyNotifyCustomer,
@@ -50,6 +52,7 @@ public record InquiryDetailResponse(
                 result.title(),
                 result.content(),
                 result.status(),
+                result.replyStatus(),
                 result.replyContent(),
                 result.repliedByDisplayName(),
                 result.replyNotifyCustomer(),

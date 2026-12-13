@@ -93,7 +93,7 @@ public class InquiryCommandService {
             replaceAttachments(inquiry.getId(), InquiryAttachTarget.QUESTION, command.userUuid(), command.mediaUuids());
         }
         if (command.isSent("status")) {
-            inquiry.changeStatus(command.status());
+            inquiry.changeInquiryStatus(command.status());
         }
 
         Inquiry saved = inquiryRepository.save(inquiry);
@@ -131,14 +131,14 @@ public class InquiryCommandService {
         if (inquiry.isAnswered()) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_ALREADY_ANSWERED);
         }
-        if (!inquiry.hasAnswerDraft()) {
+        if (!inquiry.hasReplyDraft()) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_ANSWER_DRAFT_NOT_FOUND);
         }
 
-        String content = command.isSent("content") ? command.content() : inquiry.getAnswerDraftContent();
+        String content = command.isSent("content") ? command.content() : inquiry.getReplyContent();
         boolean notifyCustomer = command.isSent("notifyCustomer")
                 ? command.notifyCustomer()
-                : inquiry.isAnswerDraftNotifyCustomer();
+                : inquiry.isReplyNotifyCustomer();
 
         List<InquiryMedia> medias;
         if (command.isSent("attachmentMediaIds")) {
@@ -170,7 +170,7 @@ public class InquiryCommandService {
             boolean notifyCustomer,
             List<InquiryMedia> medias
     ) {
-        inquiry.saveAnswerDraft(content, notifyCustomer, LocalDateTime.now(INQUIRY_ZONE));
+        inquiry.saveReplyDraft(content, notifyCustomer);
         if (medias != null) {
             attachAll(inquiry.getId(), InquiryAttachTarget.REPLY_DRAFT, medias);
         }

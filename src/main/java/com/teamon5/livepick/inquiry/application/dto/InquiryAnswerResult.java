@@ -15,11 +15,11 @@ public record InquiryAnswerResult(
 
     public static InquiryAnswerResult published(Inquiry inquiry) {
         return new InquiryAnswerResult(
-                inquiry.getPublicId(), inquiry.getStatus(), InquiryAnswerStatus.PUBLISHED, inquiry.getRepliedAt());
+                inquiry.getPublicId(), inquiry.getInquiryStatus(), InquiryAnswerStatus.PUBLISHED, inquiry.getRepliedAt());
     }
 
     public static InquiryAnswerResult draft(Inquiry inquiry) {
         return new InquiryAnswerResult(
-                inquiry.getPublicId(), inquiry.getStatus(), InquiryAnswerStatus.DRAFT, null);
+                inquiry.getPublicId(), inquiry.getInquiryStatus(), InquiryAnswerStatus.DRAFT, null);
     }
 }

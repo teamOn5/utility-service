@@ -12,6 +12,6 @@ public record InquiryUpdateResult(
 ) {
 
     public static InquiryUpdateResult from(Inquiry inquiry) {
-        return new InquiryUpdateResult(inquiry.getPublicId(), inquiry.getStatus(), inquiry.getUpdatedAt());
+        return new InquiryUpdateResult(inquiry.getPublicId(), inquiry.getInquiryStatus(), inquiry.getUpdatedAt());
     }
 }

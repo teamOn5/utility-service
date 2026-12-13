@@ -23,9 +23,9 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
 
     Optional<InquiryEntity> findFirstByInquiryNoStartingWithOrderByInquiryNoDesc(String inquiryNoPrefix);
 
-    long countByUserUuidAndStatus(String userUuid, InquiryStatus status);
+    long countByUserUuidAndInquiryStatus(String userUuid, InquiryStatus inquiryStatus);
 
-    long countByStoreUuidAndStatus(String storeUuid, InquiryStatus status);
+    long countByStoreUuidAndInquiryStatus(String storeUuid, InquiryStatus inquiryStatus);
 
     @Query("""
             select i from InquiryEntity i
@@ -39,17 +39,18 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
             Pageable pageable
     );
 
+    // 판매자 목록에는 임시저장 문의가 나오지 않는다
     @Query("""
             select i from InquiryEntity i
             where i.storeUuid = :storeUuid
-              and i.status <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
-              and (:status is null or i.status = :status)
+              and i.inquiryStatus <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
+              and (:inquiryStatus is null or i.inquiryStatus = :inquiryStatus)
               and (:relatedOrderNo is null or i.relatedOrderNo = :relatedOrderNo)
             order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByStore(
             @Param("storeUuid") String storeUuid,
-            @Param("status") InquiryStatus status,
+            @Param("inquiryStatus") InquiryStatus inquiryStatus,
             @Param("relatedOrderNo") String relatedOrderNo,
             Pageable pageable
     );
@@ -57,13 +58,13 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
     @Query("""
             select i from InquiryEntity i
             where i.storeUuid = :storeUuid
-              and i.status = :status
+              and i.inquiryStatus = :inquiryStatus
               and i.repliedByUserUuid = :repliedByUserUuid
             order by i.createdAt desc, i.id desc
             """)
     Page<InquiryEntity> findAllByStoreAndReplier(
             @Param("storeUuid") String storeUuid,
-            @Param("status") InquiryStatus status,
+            @Param("inquiryStatus") InquiryStatus inquiryStatus,
             @Param("repliedByUserUuid") String repliedByUserUuid,
             Pageable pageable
     );
@@ -71,13 +72,13 @@ public interface InquiryJpaRepository extends JpaRepository<InquiryEntity, Long>
     @Query("""
             select i from InquiryEntity i
             where i.inquiryType = :inquiryType
-              and i.status <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
-              and (:status is null or i.status = :status)
+              and i.inquiryStatus <> com.teamon5.livepick.inquiry.domain.enums.InquiryStatus.DRAFT
+              and (:inquiryStatus is null or i.inquiryStatus = :inquiryStatus)
             order by i.createdAt desc
             """)
     Page<InquiryEntity> findAllByType(
             @Param("inquiryType") InquiryType inquiryType,
-            @Param("status") InquiryStatus status,
+            @Param("inquiryStatus") InquiryStatus inquiryStatus,
             Pageable pageable
     );
 }

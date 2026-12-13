@@ -6,7 +6,7 @@ import com.teamon5.livepick.inquiry.domain.model.InquiryMedia;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// 판매자 상세 조회에 함께 내려주는 답변 임시저장
+// 판매자 상세 조회에 함께 내려주는 답변 임시저장 (replyStatus=DRAFT인 답변)
 public record InquiryAnswerDraftResult(
         String content,
         List<String> mediaUuids,
@@ -16,10 +16,10 @@ public record InquiryAnswerDraftResult(
 
     public static InquiryAnswerDraftResult of(Inquiry inquiry, List<InquiryMedia> medias) {
         return new InquiryAnswerDraftResult(
-                inquiry.getAnswerDraftContent(),
+                inquiry.getReplyContent(),
                 medias.stream().map(InquiryMedia::getMediaUuid).toList(),
-                inquiry.isAnswerDraftNotifyCustomer(),
-                inquiry.getAnswerDraftUpdatedAt()
+                inquiry.isReplyNotifyCustomer(),
+                inquiry.getUpdatedAt()
         );
     }
 }

@@ -16,7 +16,7 @@ public record InquiryCreateResult(
         return new InquiryCreateResult(
                 inquiry.getPublicId(),
                 inquiry.getInquiryNo(),
-                inquiry.getStatus(),
+                inquiry.getInquiryStatus(),
                 inquiry.getCreatedAt()
         );
     }

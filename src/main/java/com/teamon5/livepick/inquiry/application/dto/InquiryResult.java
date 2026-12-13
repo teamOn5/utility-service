@@ -29,7 +29,7 @@ public record InquiryResult(
                 inquiry.getSubtype(),
                 inquiry.getRelatedOrderNo(),
                 inquiry.getTitle(),
-                inquiry.getStatus(),
+                inquiry.getInquiryStatus(),
                 inquiry.getCreatedAt(),
                 inquiry.getRepliedAt()
         );

@@ -1,5 +1,6 @@
 package com.teamon5.livepick.inquiry.application.dto;
 
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -20,6 +21,7 @@ public record InquiryDetailResult(
         String title,
         String content,
         InquiryStatus status,
+        InquiryAnswerStatus replyStatus,
         String replyContent,
         String repliedByDisplayName,
         boolean replyNotifyCustomer,
@@ -41,7 +43,8 @@ public record InquiryDetailResult(
                 inquiry.getRelatedProductUuid(),
                 inquiry.getTitle(),
                 inquiry.getContent(),
-                inquiry.getStatus(),
+                inquiry.getInquiryStatus(),
+                inquiry.getReplyStatus(),
                 inquiry.getReplyContent(),
                 inquiry.getRepliedByDisplayName(),
                 inquiry.isReplyNotifyCustomer(),

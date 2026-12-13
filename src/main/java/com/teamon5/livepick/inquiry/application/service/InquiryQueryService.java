@@ -96,7 +96,7 @@ public class InquiryQueryService {
     // 다른 쇼핑몰 문의이거나 임시저장이 없으면 비어 있게 돌려준다 (상세 조회 자체의 응답은 바꾸지 않는다).
     public Optional<InquiryAnswerDraftResult> findAnswerDraft(String shopUuid, String inquiryId) {
         Inquiry inquiry = findByPublicId(inquiryId);
-        if (!inquiry.isReceivedBy(shopUuid) || !inquiry.hasAnswerDraft()) {
+        if (!inquiry.isReceivedBy(shopUuid) || !inquiry.hasReplyDraft()) {
             return Optional.empty();
         }
         List<InquiryAttachment> attachments =

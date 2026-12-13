@@ -16,10 +16,8 @@ CREATE TABLE `inquiries` (
   `title`                      VARCHAR(50)   NULL     COMMENT '제목 · DRAFT는 NULL 허용',
   `content`                    VARCHAR(2000) NULL     COMMENT '문의 본문 · DRAFT는 NULL 허용',
   `status`                     VARCHAR(16)   NOT NULL DEFAULT 'WAITING' COMMENT '문의 상태 (회원): DRAFT(임시저장) / WAITING(발행, 답변 대기) / ANSWERED(답변 완료)',
-  `answer_draft_content`       VARCHAR(2000) NULL     COMMENT '답변 임시저장 본문 · 임시저장이 없으면 NULL · WAITING일 때만 존재',
-  `answer_draft_notify_customer` TINYINT(1)  NOT NULL DEFAULT 0 COMMENT '답변 임시저장의 알림 발송 여부',
-  `answer_draft_updated_at`    DATETIME(6)   NULL     COMMENT '답변 임시저장 마지막 저장 시각 · 임시저장 존재 여부 기준',
-  `reply_content`              VARCHAR(2000) NULL     COMMENT '발행된 답변 본문 (1회 발행, 수정 불가)',
+  `reply_status`               VARCHAR(16)   NULL     COMMENT '답변 상태 (판매자): DRAFT(임시저장) / PUBLISHED(발행) · 답변 없으면 NULL',
+  `reply_content`              VARCHAR(2000) NULL     COMMENT '답변 본문 · 임시저장과 발행이 같이 쓴다 (발행 후 수정 불가)',
   `replied_by_user_uuid`       CHAR(36)      NULL     COMMENT '답변한 쇼핑몰 오너/직원 또는 관리자',
   `replied_by_display_name`    VARCHAR(60)   NULL     COMMENT '답변 시점 표시명 스냅샷',
   `reply_notify_customer`      TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '답변 발행 시 알림톡/SMS 발송 여부',
@@ -43,14 +41,16 @@ CREATE TABLE `inquiries` (
   -- 임시저장이 아니면 문의 필드는 모두 채워져 있어야 한다 (발행 시 검증)
   CONSTRAINT `CK_inquiries_fields`  CHECK (`status` = 'DRAFT'
                                         OR (`subtype` IS NOT NULL AND `title` IS NOT NULL AND `content` IS NOT NULL)),
-  -- 답변은 발행 시점에만 확정된다. 답변 완료 전에는 발행 답변 값이 없어야 한다
-  CONSTRAINT `CK_inquiries_reply`   CHECK ((`status` IN ('DRAFT', 'WAITING') AND `reply_content` IS NULL AND `replied_at` IS NULL)
-                                        OR (`status` = 'ANSWERED' AND `reply_content` IS NOT NULL AND `replied_at` IS NOT NULL)),
-  -- 답변 임시저장은 답변 대기 중에만 존재한다. 발행되면 비워진다
-  CONSTRAINT `CK_inquiries_answer_draft` CHECK ((`answer_draft_updated_at` IS NULL AND `answer_draft_content` IS NULL)
-                                             OR (`answer_draft_updated_at` IS NOT NULL AND `answer_draft_content` IS NOT NULL AND `status` = 'WAITING'))
+  -- 답변 상태는 문의 상태와 맞아야 한다: 임시저장은 WAITING에서만, 발행은 ANSWERED에서만
+  CONSTRAINT `CK_inquiries_reply_status` CHECK (`reply_status` IS NULL
+                                        OR (`reply_status` = 'DRAFT' AND `status` = 'WAITING')
+                                        OR (`reply_status` = 'PUBLISHED' AND `status` = 'ANSWERED')),
+  -- 답변 본문은 임시저장·발행 모두 있어야 하고, 발행 시각은 발행 후에만 있다
+  CONSTRAINT `CK_inquiries_reply`   CHECK ((`reply_status` IS NULL AND `reply_content` IS NULL AND `replied_at` IS NULL)
+                                        OR (`reply_status` = 'DRAFT' AND `reply_content` IS NOT NULL AND `replied_at` IS NULL)
+                                        OR (`reply_status` = 'PUBLISHED' AND `reply_content` IS NOT NULL AND `replied_at` IS NOT NULL))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci
-  COMMENT = '1:1 문의 + 답변 (문의: 임시저장→발행→답변 완료, 답변: 임시저장→발행, 발행 후 수정 불가)';
+  COMMENT = '1:1 문의 + 답변 (문의 상태: 임시저장→발행→답변 완료, 답변 상태: 임시저장→발행)';
 
 CREATE TABLE `inquiry_media` (
   `id`                  BIGINT        NOT NULL AUTO_INCREMENT,

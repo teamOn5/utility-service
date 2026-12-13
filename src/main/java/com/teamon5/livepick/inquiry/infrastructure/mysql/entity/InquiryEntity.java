@@ -1,5 +1,6 @@
 package com.teamon5.livepick.inquiry.infrastructure.mysql.entity;
 
+import com.teamon5.livepick.inquiry.domain.enums.InquiryAnswerStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryStatus;
 import com.teamon5.livepick.inquiry.domain.enums.InquirySubtype;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryType;
@@ -99,16 +100,12 @@ public class InquiryEntity {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 16)
-    private InquiryStatus status;
+    private InquiryStatus inquiryStatus;
 
-    @Column(name = "answer_draft_content", length = 2000)
-    private String answerDraftContent;
-
-    @Column(name = "answer_draft_notify_customer", nullable = false, columnDefinition = "TINYINT(1)")
-    private boolean answerDraftNotifyCustomer;
-
-    @Column(name = "answer_draft_updated_at", columnDefinition = "DATETIME(6)")
-    private LocalDateTime answerDraftUpdatedAt;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "reply_status", length = 16)
+    private InquiryAnswerStatus replyStatus;
 
     @Column(name = "reply_content", length = 2000)
     private String replyContent;
@@ -142,10 +139,8 @@ public class InquiryEntity {
         this.relatedOrderNo = inquiry.getRelatedOrderNo();
         this.relatedOrderItemUuid = inquiry.getRelatedOrderItemUuid();
         this.relatedProductUuid = inquiry.getRelatedProductUuid();
-        this.status = inquiry.getStatus();
-        this.answerDraftContent = inquiry.getAnswerDraftContent();
-        this.answerDraftNotifyCustomer = inquiry.isAnswerDraftNotifyCustomer();
-        this.answerDraftUpdatedAt = inquiry.getAnswerDraftUpdatedAt();
+        this.inquiryStatus = inquiry.getInquiryStatus();
+        this.replyStatus = inquiry.getReplyStatus();
         this.replyContent = inquiry.getReplyContent();
         this.repliedByUserUuid = inquiry.getRepliedByUserUuid();
         this.repliedByDisplayName = inquiry.getRepliedByDisplayName();
