@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +38,7 @@ class InquiryQueryApiTest {
     private static final String SHOP_1 = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final String SHOP_2 = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final String ORDER_NO = "ORD-8492048";
+    private static final String SELLER_ID = "33333333-3333-3333-3333-333333333333";
 
     @Autowired
     private MockMvc mockMvc;
@@ -124,6 +126,39 @@ class InquiryQueryApiTest {
     void 인증_헤더가_없으면_사용자_API는_거부된다() throws Exception {
         mockMvc.perform(get("/api/v1/inquiries/me"))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void 내_문의_상세는_본인_문의면_답변을_포함해_반환한다() throws Exception {
+        Inquiry answered = newShopInquiry(BUYER_A, SHOP_1, null, "답변 완료 문의");
+        answered.reply("판매자 답변입니다", SELLER_ID, "김판매", true, LocalDateTime.now());
+        String inquiryId = inquiryRepository.save(answered).getPublicId();
+
+        mockMvc.perform(get("/api/v1/inquiries/{id}", inquiryId).headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inquiryId").value(inquiryId))
+                .andExpect(jsonPath("$.data.status").value("ANSWERED"))
+                .andExpect(jsonPath("$.data.replyContent").value("판매자 답변입니다"))
+                .andExpect(jsonPath("$.data.repliedByDisplayName").value("김판매"))
+                .andExpect(jsonPath("$.data.replyNotifyCustomer").value(true))
+                .andExpect(jsonPath("$.data.storeUuid").value(SHOP_1));
+    }
+
+    @Test
+    void 내_문의_상세는_타인_문의면_403을_반환한다() throws Exception {
+        String othersInquiryId = inquiryRepository.save(newShopInquiry(BUYER_B, SHOP_1, null, "B의 문의")).getPublicId();
+
+        mockMvc.perform(get("/api/v1/inquiries/{id}", othersInquiryId).headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INQUIRY4030"));
+    }
+
+    @Test
+    void 내_문의_상세는_존재하지_않으면_404를_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/inquiries/{id}", "00000000-0000-0000-0000-000000000000")
+                        .headers(headers(BUYER_A, "MEMBER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INQUIRY4040"));
     }
 
     private HttpHeaders headers(String accountId, String role) {

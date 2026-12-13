@@ -6,12 +6,14 @@ import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.MyInquirySearchRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,5 +33,14 @@ public class InquiryController {
                 .findMyInquiries(request.toCondition(user.accountId().toString()))
                 .map(InquiryListResponse::from);
         return ApiResponses.ok(result);
+    }
+
+    @GetMapping("/{inquiryId}")
+    public ResponseEntity<ApiResponse<InquiryDetailResponse>> findMyInquiry(
+            @CurrentUser AuthUser user,
+            @PathVariable String inquiryId
+    ) {
+        return ApiResponses.ok(InquiryDetailResponse.from(
+                inquiryQueryService.findMyInquiry(user.accountId().toString(), inquiryId)));
     }
 }
