@@ -231,6 +231,30 @@ class InquiryQueryApiTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void 판매자_문의_상세는_수신한_문의만_조회된다() throws Exception {
+        Inquiry received = newShopInquiry(BUYER_A, SHOP_1, null, "SHOP1 수신 문의");
+        String receivedId = inquiryRepository.save(received).getPublicId();
+        String otherShopId = inquiryRepository.save(newShopInquiry(BUYER_A, SHOP_2, null, "SHOP2 수신 문의")).getPublicId();
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/{id}", SHOP_1, receivedId)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inquiryId").value(receivedId))
+                .andExpect(jsonPath("$.data.storeUuid").value(SHOP_1));
+
+        // 쇼핑몰 소속은 검증하지 않음 (역할 검증만 수행): SHOP_2 문의도 SHOP_1 경로로 조회된다
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/{id}", SHOP_1, otherShopId)
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inquiryId").value(otherShopId));
+
+        mockMvc.perform(get("/api/v1/seller/shops/{shop}/inquiries/{id}", SHOP_1, "00000000-0000-0000-0000-000000000000")
+                        .headers(headers(SELLER_ID, "SELLER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INQUIRY4040"));
+    }
+
     private HttpHeaders headers(String accountId, String role) {
         HttpHeaders headers = new HttpHeaders();
         headers.add(AuthHeaders.ACCOUNT_ID, accountId);

@@ -6,6 +6,7 @@ import com.msa.common.core.type.UserRole;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.inquiry.application.service.InquiryQueryService;
+import com.teamon5.livepick.inquiry.presentation.dto.InquiryDetailResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.InquiryListResponse;
 import com.teamon5.livepick.inquiry.presentation.dto.ShopInquirySearchRequest;
 import lombok.RequiredArgsConstructor;
@@ -33,5 +34,14 @@ public class SellerInquiryController {
                 .findShopInquiries(request.toCondition(shopId))
                 .map(InquiryListResponse::from);
         return ApiResponses.ok(result);
+    }
+
+    @GetMapping("/{inquiryId}")
+    public ResponseEntity<ApiResponse<InquiryDetailResponse>> findShopInquiry(
+            @PathVariable String shopId,
+            @PathVariable String inquiryId
+    ) {
+        return ApiResponses.ok(InquiryDetailResponse.from(
+                inquiryQueryService.findShopInquiry(inquiryId)));
     }
 }

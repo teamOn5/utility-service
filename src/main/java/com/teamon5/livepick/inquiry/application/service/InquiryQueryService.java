@@ -54,6 +54,10 @@ public class InquiryQueryService {
                 .map(InquiryResult::from);
     }
 
+    public InquiryDetailResult findShopInquiry(String inquiryId) {
+        return InquiryDetailResult.from(findByPublicId(inquiryId));
+    }
+
     private Inquiry findByPublicId(String inquiryId) {
         return inquiryRepository.findByPublicId(inquiryId)
                 .orElseThrow(() -> new BusinessException(InquiryErrorCode.INQUIRY_NOT_FOUND));
