@@ -1,5 +1,6 @@
 package com.teamon5.livepick.inquiry.presentation.dto;
 
+import com.msa.common.core.type.UserRole;
 import com.teamon5.livepick.inquiry.application.dto.UploadUrlCommand;
 import com.teamon5.livepick.inquiry.domain.enums.InquiryMediaPurpose;
 import jakarta.validation.constraints.NotBlank;
@@ -12,7 +13,7 @@ public record UploadUrlRequest(
         @NotNull InquiryMediaPurpose purpose
 ) {
 
-    public UploadUrlCommand toCommand(String userUuid) {
-        return new UploadUrlCommand(userUuid, originalFileName, contentType, fileSize, purpose);
+    public UploadUrlCommand toCommand(String userUuid, UserRole role) {
+        return new UploadUrlCommand(userUuid, role, originalFileName, contentType, fileSize, purpose);
     }
 }

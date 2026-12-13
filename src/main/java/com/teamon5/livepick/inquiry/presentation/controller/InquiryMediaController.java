@@ -30,7 +30,7 @@ public class InquiryMediaController {
             @Valid @RequestBody UploadUrlRequest request
     ) {
         return ApiResponses.ok(UploadUrlResponse.from(
-                inquiryMediaCommandService.issueUploadUrl(request.toCommand(user.accountId().toString()))));
+                inquiryMediaCommandService.issueUploadUrl(request.toCommand(user.accountId().toString(), user.role()))));
     }
 
     @PostMapping("/{uploadId}/complete")

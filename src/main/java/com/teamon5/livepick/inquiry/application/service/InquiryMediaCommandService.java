@@ -1,6 +1,7 @@
 package com.teamon5.livepick.inquiry.application.service;
 
 import com.msa.common.core.error.BusinessException;
+import com.msa.common.core.type.UserRole;
 import com.teamon5.livepick.inquiry.application.client.InquiryMediaStorageClient;
 import com.teamon5.livepick.inquiry.application.dto.MediaCompleteResult;
 import com.teamon5.livepick.inquiry.application.dto.StoredObject;
@@ -39,8 +40,9 @@ public class InquiryMediaCommandService {
     // live-service POST /api/v1/media/upload-url과 같은 흐름: 검증 후 PENDING 저장, presigned PUT URL 발급
     @Transactional
     public UploadUrlResult issueUploadUrl(UploadUrlCommand command) {
-        // 답변 첨부는 쇼핑몰 관리자 권한이 필요하며, 답변 등록 기능과 함께 연다
-        if (command.purpose() != InquiryMediaPurpose.INQUIRY_ATTACHMENT) {
+        // 답변 첨부(INQUIRY_REPLY_ATTACHMENT)는 쇼핑몰 판매자만 발급받을 수 있다
+        if (command.purpose() == InquiryMediaPurpose.INQUIRY_REPLY_ATTACHMENT
+                && command.role() != UserRole.SELLER) {
             throw new BusinessException(InquiryErrorCode.INQUIRY_REPLY_MEDIA_FORBIDDEN);
         }
         InquiryMediaType mediaType = resolveMediaType(command.contentType());
