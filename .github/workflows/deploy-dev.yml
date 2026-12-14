@@ -49,10 +49,8 @@ jobs:
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         env:
           SERVER_PORT: ${{ secrets.DEV_SERVER_PORT || secrets.SERVER_PORT }}
+          INTERNAL_TOKEN_SECRET: ${{ secrets.DEV_INTERNAL_TOKEN_SECRET || secrets.INTERNAL_TOKEN_SECRET }}
           SPRING_PROFILES_ACTIVE: ${{ secrets.DEV_SPRING_PROFILES_ACTIVE || 'dev' }}
-          DB_HOST: ${{ secrets.DEV_DB_HOST || secrets.DB_HOST }}
-          SPRING_DATASOURCE_USERNAME: ${{ secrets.DEV_SPRING_DATASOURCE_USERNAME || secrets.SPRING_DATASOURCE_USERNAME }}
-          SPRING_DATASOURCE_PASSWORD: ${{ secrets.DEV_SPRING_DATASOURCE_PASSWORD || secrets.SPRING_DATASOURCE_PASSWORD }}
           SPRING_JPA_HIBERNATE_DDL_AUTO: ${{ secrets.DEV_SPRING_JPA_HIBERNATE_DDL_AUTO || secrets.SPRING_JPA_HIBERNATE_DDL_AUTO }}
           SPRING_KAFKA_BOOTSTRAP_SERVERS: ${{ secrets.DEV_SPRING_KAFKA_BOOTSTRAP_SERVERS || secrets.SPRING_KAFKA_BOOTSTRAP_SERVERS }}
           SPRING_DATA_MONGODB_URI: ${{ secrets.DEV_SPRING_DATA_MONGODB_URI || secrets.SPRING_DATA_MONGODB_URI }}
@@ -63,15 +61,10 @@ jobs:
           AWS_S3_BUCKET: ${{ secrets.DEV_AWS_S3_BUCKET || secrets.AWS_S3_BUCKET }}
           AWS_S3_REGION: ${{ secrets.DEV_AWS_S3_REGION || secrets.AWS_S3_REGION }}
           MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION: ${{ secrets.DEV_MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION || secrets.MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION }}
-          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${{ secrets.DEV_EUREKA_CLIENT_SERVICEURL_DEFAULTZONE || secrets.EUREKA_CLIENT_SERVICEURL_DEFAULTZONE }}
-          EUREKA_INSTANCE_IP_ADDRESS: ${{ secrets.DEV_EUREKA_INSTANCE_IP_ADDRESS || secrets.EUREKA_INSTANCE_IP_ADDRESS }}
         run: |
           $envLines = @(
             "SERVER_PORT=$env:SERVER_PORT"
             "SPRING_PROFILES_ACTIVE=$env:SPRING_PROFILES_ACTIVE"
-            "DB_HOST=$env:DB_HOST"
-            "SPRING_DATASOURCE_USERNAME=$env:SPRING_DATASOURCE_USERNAME"
-            "SPRING_DATASOURCE_PASSWORD=$env:SPRING_DATASOURCE_PASSWORD"
             "SPRING_JPA_HIBERNATE_DDL_AUTO=$env:SPRING_JPA_HIBERNATE_DDL_AUTO"
             "SPRING_KAFKA_BOOTSTRAP_SERVERS=$env:SPRING_KAFKA_BOOTSTRAP_SERVERS"
             "SPRING_DATA_MONGODB_URI=$env:SPRING_DATA_MONGODB_URI"
@@ -82,13 +75,26 @@ jobs:
             "AWS_S3_BUCKET=$env:AWS_S3_BUCKET"
             "AWS_S3_REGION=$env:AWS_S3_REGION"
             "MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=$env:MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION"
-            "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$env:EUREKA_CLIENT_SERVICEURL_DEFAULTZONE"
-            "EUREKA_INSTANCE_IP_ADDRESS=$env:EUREKA_INSTANCE_IP_ADDRESS"
+            "INTERNAL_TOKEN_SECRET=$env:INTERNAL_TOKEN_SECRET"
           ) | Where-Object { $_ -notmatch '=$' }
 
           Set-Content -Path ".env" -Value ($envLines -join "`r`n") -Encoding UTF8
 
+          # Remove leftover containers from previous deploys (including failed runs).
+          # Compose names differ between versions, so also clear any container of this
+          # service that still publishes 8327. Only this service's containers are touched.
           docker rm -f app-utility-service 2>$null
+          docker rm -f app-utility-service-dev 2>$null
+          $staleNames = @(docker ps -a --filter "publish=8327" --format "{{.ID}} {{.Names}}")
+          foreach ($line in $staleNames) {
+            if ($line -match '^\S+\s+(app-utility-service\S*)$') {
+              Write-Host "Removing stale container on port 8327: $line"
+              docker rm -f $Matches[1] 2>$null
+            } else {
+              Write-Host "Port 8327 is held by a non-service container (left untouched): $line"
+            }
+          }
+
           docker compose --env-file .env -f docker-compose.dev.yml down --remove-orphans
           if ($LASTEXITCODE -ne 0) {
             throw "Docker compose down failed"

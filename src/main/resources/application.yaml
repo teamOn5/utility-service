@@ -23,11 +23,18 @@ inquiry:
       region: ${AWS_S3_REGION:ap-northeast-2}
 
 eureka:
+  instance:
+    prefer-ip-address: true
   client:
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
     register-with-eureka: true
     fetch-registry: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
 
 springdoc:
   api-docs:
