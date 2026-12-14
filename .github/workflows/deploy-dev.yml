@@ -49,6 +49,7 @@ jobs:
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         env:
           SERVER_PORT: ${{ secrets.DEV_SERVER_PORT || secrets.SERVER_PORT }}
+          INTERNAL_TOKEN_SECRET: ${{ secrets.DEV_INTERNAL_TOKEN_SECRET || secrets.INTERNAL_TOKEN_SECRET }}
           SPRING_PROFILES_ACTIVE: ${{ secrets.DEV_SPRING_PROFILES_ACTIVE || 'dev' }}
           DB_HOST: ${{ secrets.DEV_DB_HOST || secrets.DB_HOST }}
           SPRING_DATASOURCE_USERNAME: ${{ secrets.DEV_SPRING_DATASOURCE_USERNAME || secrets.SPRING_DATASOURCE_USERNAME }}
@@ -84,6 +85,7 @@ jobs:
             "MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=$env:MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION"
             "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$env:EUREKA_CLIENT_SERVICEURL_DEFAULTZONE"
             "EUREKA_INSTANCE_IP_ADDRESS=$env:EUREKA_INSTANCE_IP_ADDRESS"
+            "INTERNAL_TOKEN_SECRET=$env:INTERNAL_TOKEN_SECRET"
           ) | Where-Object { $_ -notmatch '=$' }
 
           Set-Content -Path ".env" -Value ($envLines -join "`r`n") -Encoding UTF8

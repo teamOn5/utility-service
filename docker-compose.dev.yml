@@ -31,25 +31,30 @@ services:
       # Kafka
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=${SPRING_KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
 
-      # MongoDB
-      - SPRING_DATA_MONGODB_URI=${SPRING_DATA_MONGODB_URI:?SPRING_DATA_MONGODB_URI is required}
-
-      # Redis
+      # Redis (코드에서 사용하지 않음. 값이 있을 때만 전달)
       - SPRING_DATA_REDIS_HOST=${SPRING_DATA_REDIS_HOST:-redis}
       - SPRING_DATA_REDIS_PORT=${SPRING_DATA_REDIS_PORT:-6379}
-      - SPRING_DATA_REDIS_PASSWORD=${SPRING_DATA_REDIS_PASSWORD:?SPRING_DATA_REDIS_PASSWORD is required}
+      - SPRING_DATA_REDIS_PASSWORD=${SPRING_DATA_REDIS_PASSWORD:-}
 
       # Internal Authentication
       - COMMON_AUTH_INTERNAL_TOKEN_MODE=${COMMON_AUTH_INTERNAL_TOKEN_MODE:-LOG}
 
-      # AWS S3
+      # AWS S3 (라이브 서비스와 같은 방식: ~/.aws 프로필 사용)
       - AWS_S3_BUCKET=${AWS_S3_BUCKET:?AWS_S3_BUCKET is required}
       - AWS_S3_REGION=${AWS_S3_REGION:?AWS_S3_REGION is required}
       - MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:-10m}
+      - AWS_PROFILE=${AWS_PROFILE:-livepick-dev}
 
       # Eureka
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:-http://eureka:8761/eureka/}
       - EUREKA_INSTANCE_IP_ADDRESS=${EUREKA_INSTANCE_IP_ADDRESS:-192.168.10.141}
       - EUREKA_INSTANCE_NON_SECURE_PORT=8327
+
+      # Internal Authentication (gateway 와 같은 값)
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:-}
+
+    volumes:
+      - ${USERPROFILE}/.aws/config:/root/.aws/config:ro
+      - ${USERPROFILE}/.aws/credentials:/root/.aws/credentials:ro
 
     restart: always
