@@ -88,7 +88,21 @@ jobs:
 
           Set-Content -Path ".env" -Value ($envLines -join "`r`n") -Encoding UTF8
 
+          # Remove leftover containers from previous deploys (including failed runs).
+          # Compose names differ between versions, so also clear any container of this
+          # service that still publishes 8327. Only this service's containers are touched.
           docker rm -f app-utility-service 2>$null
+          docker rm -f app-utility-service-dev 2>$null
+          $staleNames = @(docker ps -a --filter "publish=8327" --format "{{.ID}} {{.Names}}")
+          foreach ($line in $staleNames) {
+            if ($line -match '^\S+\s+(app-utility-service\S*)$') {
+              Write-Host "Removing stale container on port 8327: $line"
+              docker rm -f $Matches[1] 2>$null
+            } else {
+              Write-Host "Port 8327 is held by a non-service container (left untouched): $line"
+            }
+          }
+
           docker compose --env-file .env -f docker-compose.dev.yml down --remove-orphans
           if ($LASTEXITCODE -ne 0) {
             throw "Docker compose down failed"
